@@ -1,0 +1,1183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Research brief on RL post-training for sim-to-real transfer, with a USB-C insertion case study, a filterable method table and the shared math.">
+<style>body{margin:0}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<title>Sim-to-Real RL Post-Training</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..650;1,8..60,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a field-notebook research brief — sticky contents rail on the left, a reading column on the right,
+   with a calibrated "measurement" chart and a filterable method ledger as the two working instruments. */
+:root {
+  --paper: #f2f4f3;      /* cool lab paper, slight green bias */
+  --sheet: #fbfcfb;
+  --ink: #17222b;
+  --ink-2: #44525c;
+  --ink-3: #6b7880;
+  --rule: #d5dbd9;
+  --accent: #0d6b72;     /* oscilloscope teal */
+  --accent-soft: #d9ecea;
+  --warn: #b3541e;       /* force-overshoot amber */
+  --warn-soft: #f6e3d6;
+  --hi: #0d6b72; --hi-bg: #d6ebe8;
+  --mh: #2f6f8f; --mh-bg: #dbe8ef;
+  --md: #6a6250; --md-bg: #ebe7dc;
+  --lo: #75808a; --lo-bg: #e6e9eb;
+  --c1: #2a78d6; --c2: #eb6834; --c3: #1baf7a; --c4: #eda100; --c5: #e87ba4; --c6: #008300;
+  --font-display: "Archivo", "Arial Narrow", system-ui, sans-serif;
+  --font-body: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #12181c; --sheet: #182026; --ink: #e3e8e6; --ink-2: #b4bec0; --ink-3: #87939a; --rule: #2b363c;
+    --accent: #5cc3c4; --accent-soft: #19393b; --warn: #ec9a62; --warn-soft: #3a2619;
+    --hi: #6fd0cc; --hi-bg: #173a39; --mh: #84bfe0; --mh-bg: #1b3140; --md: #cdbf9c; --md-bg: #332e22; --lo: #9aa5ad; --lo-bg: #262d32;
+    --c1: #3987e5; --c2: #d95926; --c3: #199e70; --c4: #c98500; --c5: #d55181; --c6: #0ca30c;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #12181c; --sheet: #182026; --ink: #e3e8e6; --ink-2: #b4bec0; --ink-3: #87939a; --rule: #2b363c;
+  --accent: #5cc3c4; --accent-soft: #19393b; --warn: #ec9a62; --warn-soft: #3a2619;
+  --hi: #6fd0cc; --hi-bg: #173a39; --mh: #84bfe0; --mh-bg: #1b3140; --md: #cdbf9c; --md-bg: #332e22; --lo: #9aa5ad; --lo-bg: #262d32;
+    --c1: #3987e5; --c2: #d95926; --c3: #199e70; --c4: #c98500; --c5: #d55181; --c6: #0ca30c;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  background: var(--paper); color: var(--ink);
+  font-family: var(--font-body); font-size: 17px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 64px;
+}
+a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+code { font-family: var(--font-mono); font-size: .86em; background: var(--accent-soft); padding: 0 .3em; border-radius: 3px; }
+strong { font-weight: 620; }
+.eyebrow { font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-3); }
+
+/* hero */
+.hero { max-width: 1180px; margin: 0 auto; padding-block: 48px 28px; border-bottom: 1px solid var(--rule); }
+.hero .meta { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-bottom: 18px; }
+.hero h1 {
+  font-family: var(--font-display); font-stretch: 82%; font-weight: 780; letter-spacing: -.01em;
+  font-size: clamp(2.3rem, 5.6vw, 4.2rem); line-height: 1.0; margin: 0 0 20px; text-wrap: balance; max-width: 16ch;
+}
+.hero h1 .arrow { color: var(--accent); }
+.hero-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 36px; align-items: start; }
+.lede { font-size: 1.04rem; color: var(--ink-2); margin: 0; max-width: 68ch; }
+.plan { background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; padding: 18px 20px 16px; }
+.plan h2 { font-family: var(--font-display); font-stretch: 90%; font-size: 1.05rem; font-weight: 700; margin: 4px 0 10px; }
+.plan ol { margin: 0; padding-left: 0; list-style: none; counter-reset: s; display: grid; gap: 9px; }
+.plan li { counter-increment: s; display: grid; grid-template-columns: 26px 1fr; gap: 8px; font-size: .95rem; line-height: 1.45; }
+.plan li::before { content: counter(s); font-family: var(--font-mono); font-size: 12px; color: var(--accent); border: 1px solid var(--accent); border-radius: 50%; width: 22px; height: 22px; display: grid; place-items: center; margin-top: 1px; }
+.plan p { font-size: .9rem; color: var(--ink-3); margin: 12px 0 0; }
+.flagnote { max-width: 1180px; margin: 18px auto 0; font-size: .88rem; color: var(--ink-3); }
+
+/* layout */
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 48px; padding-top: 28px; }
+.toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 16px); align-self: start; max-height: calc(100vh - 32px); overflow: auto; font-family: var(--font-display); font-size: .88rem; line-height: 1.35; }
+.toc ol { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 10px; }
+.toc ul { list-style: none; padding: 6px 0 0 12px; margin: 0; display: grid; gap: 6px; border-left: 1px solid var(--rule); }
+.toc a { color: var(--ink-2); text-decoration: none; }
+.toc a:hover { color: var(--accent); }
+.toc ul a { color: var(--ink-3); font-size: .84rem; }
+main { min-width: 0; }
+main section { padding-top: 8px; margin-bottom: 40px; }
+main h2 { font-family: var(--font-display); font-stretch: 88%; font-weight: 740; font-size: clamp(1.5rem, 2.6vw, 2rem); line-height: 1.1; margin: 0 0 16px; text-wrap: balance; padding-top: 18px; border-top: 2px solid var(--ink); }
+main h3 { font-family: var(--font-display); font-stretch: 95%; font-weight: 680; font-size: 1.2rem; margin: 30px 0 12px; text-wrap: balance; }
+main > section > p, main > section > ul, main > section > ol { max-width: 72ch; }
+main ul, main ol { padding-left: 1.2em; }
+main li { margin-bottom: 4px; }
+
+/* technique cards */
+.tech { border-top: 1px solid var(--rule); padding: 18px 0 8px; max-width: 78ch; }
+.tech header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 14px; margin-bottom: 6px; }
+.tech h4 { font-family: var(--font-display); font-stretch: 95%; font-weight: 700; font-size: 1.08rem; margin: 0; line-height: 1.3; }
+.tech p { margin: 0 0 10px; }
+.seg { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 14px; margin-bottom: 6px; }
+.seg .lab { font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); padding-top: 5px; }
+.seg p { margin: 0 0 4px; }
+
+/* badges */
+.rel { font-family: var(--font-mono); font-size: 11.5px; padding: 2px 8px; border-radius: 999px; white-space: nowrap; display: inline-block; }
+.rel.high { color: var(--hi); background: var(--hi-bg); font-weight: 500; }
+.rel.medhigh { color: var(--mh); background: var(--mh-bg); }
+.rel.med { color: var(--md); background: var(--md-bg); }
+.rel.lowmed, .rel.low { color: var(--lo); background: var(--lo-bg); }
+.flag { font-family: var(--font-mono); font-size: .72em; padding-left: 1px; }
+.flag.mem { color: var(--warn); }
+.flag.snip { color: var(--mh); }
+
+/* family map */
+.fammap { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 6px 0 18px; }
+.fam-card {
+  text-align: left; font: inherit; color: var(--ink); cursor: pointer;
+  background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; padding: 12px 12px 10px;
+  display: grid; gap: 6px; align-content: start; grid-template-columns: auto minmax(0, 1fr);
+}
+.fam-card > * { grid-column: 1 / -1; }
+.fam-card .fnum { grid-column: 1; font-family: var(--font-mono); font-size: 12px; color: var(--accent); border: 1px solid var(--accent); border-radius: 4px; min-width: 22px; height: 22px; display: grid; place-items: center; }
+.fam-card .fname { grid-column: 2; font-family: var(--font-display); font-stretch: 92%; font-weight: 700; font-size: .95rem; line-height: 1.2; align-self: center; }
+.fkv { font-size: .82rem; line-height: 1.3; color: var(--ink-2); }
+.fkv span { display: block; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+.fstats { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-3); border-top: 1px dashed var(--rule); padding-top: 6px; }
+.fstats b { color: var(--ink); font-weight: 500; }
+.fstats b.hi { color: var(--hi); }
+.fam-card:hover { border-color: var(--accent); }
+.fam-card[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-soft); }
+
+/* filters + tables */
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; margin: 0 0 10px; font-family: var(--font-display); font-size: .88rem; }
+.fgroup { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.flabel { color: var(--ink-3); margin-right: 4px; }
+.chip { font: inherit; font-size: .84rem; color: var(--ink-2); background: transparent; border: 1px solid var(--rule); border-radius: 999px; padding: 3px 11px; cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.toggle { display: inline-flex; gap: 6px; align-items: center; color: var(--ink-2); cursor: pointer; }
+.toggle input { accent-color: var(--accent); }
+.count { margin-left: auto; font-family: var(--font-mono); font-size: 12px; color: var(--ink-3); }
+.tablewrap { overflow-x: auto; border: 1px solid var(--rule); border-radius: 6px; background: var(--sheet); margin: 0 0 18px; }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; line-height: 1.45; }
+th { font-family: var(--font-display); font-stretch: 95%; font-weight: 650; text-align: left; font-size: .82rem; color: var(--ink-2); padding: 9px 12px; border-bottom: 1px solid var(--rule); background: var(--paper); position: sticky; top: 0; }
+td { padding: 9px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover td { background: var(--accent-soft); }
+table.summary { min-width: 860px; }
+table.summary td.fam { font-family: var(--font-display); font-stretch: 92%; font-size: .82rem; color: var(--ink-3); width: 150px; }
+table.summary td.meth { font-weight: 520; }
+.real { font-family: var(--font-mono); font-size: 11.5px; padding: 1px 7px; border-radius: 3px; margin-right: 6px; }
+.real.yes { color: var(--hi); border: 1px solid var(--hi); }
+.real.no { color: var(--lo); border: 1px dashed var(--lo); }
+.realnote { color: var(--ink-3); font-size: .84rem; }
+tr[hidden] { display: none !important; }
+
+/* authority chart */
+.authority { margin: 4px 0 24px; padding: 18px 20px 14px; background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; max-width: 78ch; }
+.authority figcaption { font-family: var(--font-display); font-weight: 650; font-size: 1rem; margin-bottom: 14px; display: grid; gap: 2px; }
+.bars { display: grid; gap: 9px; --lw: 220px; }
+.bar-row { display: grid; grid-template-columns: var(--lw) minmax(0, 1fr) 48px; gap: 12px; align-items: center; font-size: .86rem; }
+.bar-row .bl { color: var(--ink-2); font-family: var(--font-display); font-stretch: 95%; line-height: 1.2; }
+.bar-row .bv { font-family: var(--font-mono); font-size: 12.5px; text-align: right; font-variant-numeric: tabular-nums; }
+.track { height: 14px; display: flex; gap: 2px; background: repeating-linear-gradient(90deg, var(--rule) 0 1px, transparent 1px calc(100% / 8)); border-radius: 2px; }
+.fill { display: block; height: 100%; width: calc(var(--w) / 8 * 100%); border-radius: 0 4px 4px 0; }
+.fill.res { background: var(--accent); }
+.fill.lat { background: var(--mh); }
+.fill.ax { background: var(--warn); }
+.fill.ax2 { background: var(--warn); opacity: .6; }
+.bar-row.total { border-top: 1px dashed var(--rule); padding-top: 9px; font-weight: 600; }
+.bar-row.total .bl { color: var(--ink); font-weight: 650; }
+.axis { position: relative; height: 16px; margin-left: calc(var(--lw) + 12px); margin-right: 60px; font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-3); }
+.axis span { position: absolute; left: calc(var(--x) / 8 * 100%); transform: translateX(-50%); white-space: nowrap; }
+.axis span:first-child { transform: none; }
+.axis span:last-child { transform: translateX(-100%); }
+.figsrc { font-size: .82rem; color: var(--ink-3); margin: 12px 0 0; }
+
+/* math section */
+.math .notation { font-size: .95rem; color: var(--ink-2); }
+.factor-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 10px 0 8px; font-family: var(--font-display); font-size: .86rem; }
+.factor-legend .flabel { color: var(--ink-3); }
+.fx { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-display); font-stretch: 95%; font-size: .8rem; color: var(--ink-2); white-space: nowrap; }
+.fx::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--fxc); flex: none; }
+.f1 { --fxc: var(--c1); } .f2 { --fxc: var(--c2); } .f3 { --fxc: var(--c3); } .f4 { --fxc: var(--c4); } .f5 { --fxc: var(--c5); } .f6 { --fxc: var(--c6); }
+.eq { border-top: 1px solid var(--rule); padding: 16px 0 6px; max-width: 86ch; }
+.eq.key { background: var(--sheet); border: 1px solid var(--accent); border-radius: 6px; padding: 16px 18px 8px; margin: 10px 0 16px; }
+.eqhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.eqn { font-family: var(--font-mono); font-size: 12px; color: var(--accent); border: 1px solid var(--accent); border-radius: 4px; padding: 0 6px; }
+.eqname { font-family: var(--font-display); font-stretch: 95%; font-weight: 700; font-size: 1.05rem; }
+.used { flex-basis: 100%; font-size: .84rem; color: var(--ink-3); }
+.eq mjx-container[display="true"], .implications mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; padding: 6px 0; margin: 8px 0 !important; max-width: 100%; }
+.eq mjx-container { color: var(--ink); }
+table.terms { font-size: .88rem; margin: 4px 0 8px; }
+table.terms td { border-bottom: 1px dashed var(--rule); padding: 7px 10px 7px 0; }
+table.terms td:first-child { width: 150px; white-space: nowrap; }
+table.terms td:last-child { width: 165px; }
+table.terms tr:hover td { background: transparent; }
+.eqnote { font-size: .9rem; color: var(--ink-2); max-width: 80ch; }
+.implications { max-width: 80ch; display: grid; gap: 8px; }
+table.anchor-map, table.factor-map { min-width: 720px; }
+
+footer { max-width: 1180px; margin: 32px auto 0; border-top: 1px solid var(--rule); padding-top: 14px; font-size: .84rem; color: var(--ink-3); }
+
+@media (max-width: 980px) {
+  .wrap { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .toc { position: static; max-height: none; border: 1px solid var(--rule); border-radius: 6px; padding: 12px 14px; background: var(--sheet); }
+  .toc ul { display: none; }
+  .hero-grid { grid-template-columns: minmax(0, 1fr); }
+  .fammap { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  body { font-size: 16px; }
+  .seg { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .seg .lab { padding-top: 4px; }
+  .bars { --lw: 0px; }
+  .bar-row { grid-template-columns: minmax(0, 1fr) 44px; grid-template-areas: "l l" "t v"; gap: 3px 10px; }
+  .bar-row .bl { grid-area: l; }
+  .bar-row .track { grid-area: t; }
+  .bar-row .bv { grid-area: v; }
+  .axis { margin-left: 0; margin-right: 54px; }
+  .count { margin-left: 0; }
+}
+@media (max-width: 380px) { .fammap { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="meta"><span class="eyebrow">Research brief · Dec 2026</span><span class="eyebrow">Sim-to-real RL post-training</span><span class="eyebrow">Case: USB-C plug → receptacle</span><a class="eyebrow" href="#the-shared-math">Jump to the shared math (E1–E29)</a></div>
+  <h1>Fix the physics, then train on-robot</h1>
+  <div class="hero-grid">
+    <p class="lede">RL post-training for sim-to-real falls into <strong>seven families</strong>. Two retrain in a better simulator: <strong>real-to-sim calibration</strong> and <strong>learned dynamics corrections</strong>. One builds robustness and online adaptation in sim with no real training data. Two learn on the robot itself: <strong>sample-efficient off-policy RL</strong> (including offline-to-online) and <strong>residual RL on a frozen base</strong>. One post-trains generative and VLA policies. The last does <strong>RL inside learned world models</strong>. For tight connector insertion, real results cluster in two places. The first is <strong>on-robot off-policy RL with demos, a success classifier and human interventions</strong>, which took USB grasp-insertion from <strong>26% to 100% in 2.5 h</strong> (<a href="https://arxiv.org/html/2410.21845" target="_blank" rel="noopener">HIL-SERL</a>). The second is <strong>sim-trained assembly policies with force thresholds</strong>, where FORGE is the only published line that models a snap-fit explicitly (<a href="https://arxiv.org/html/2408.04587v2" target="_blank" rel="noopener">FORGE</a>). The USB-C policy's gaps fall into three groups. Three of them (the detent, the mount compliance and the 2× contact-force overstatement) are physics the current MuJoCo scene doesn't contain, so a residual trained there has nothing to learn from. The D405 gap is a perception problem. The 3.2 mm axial error is an authority problem. The inert residual is a symptom of the other five. The arithmetic shows the scale. At about 5 N/mm, pushing through a 19 N detent deflects the board about 3.8 mm. Adding the 3.2 mm axial pose error puts the worst-case axial target miss near 7 mm, against a ±1.5 mm residual. The ranked plan has four steps, followed by optional distillation:</p>
+    <aside class="plan" aria-labelledby="plan-h">
+      <span class="eyebrow">Ranked plan for the USB-C cell</span>
+      <h2 id="plan-h">What to do, in order</h2>
+      <ol><li>Calibrate the sim from a few dozen slow F/T probing insertions.</li><li>Retrain with a modelled detent and compliant mount, force-terminated seating and a FORGE-style force-threshold input.</li><li>Take the contact phase off the image encoder.</li><li>Only then run a bounded, HIL-SERL-style real-world residual for 1–3 h.</li><li>Distill into a generalist only if one is needed.</li></ol>
+      <p>VLA-scale RL and video world models rank lowest for this task.</p>
+    </aside>
+  </div>
+</header>
+<p class="flagnote"><strong>Flag notation used throughout.</strong> <sup class="flag mem" title="From memory, not re-verified">†</sup> marks items the notes record as "from memory" or "prior knowledge, not re-verified". Their URLs are canonical, but numbers beyond the core idea were not checked. <sup class="flag snip" title="Snippet-only, or figures conflict between versions">‡</sup> marks items verified only from a search snippet or title, or whose figures conflict between paper versions or sources. Unmarked items were checked against the primary page by the researchers.</p>
+
+<div class="wrap">
+  <nav class="toc" aria-label="Contents"><span class="eyebrow">Contents</span><ol>
+<li><a href="#seven-families-differ-by-where-learning-happens-and-what-get">Seven families differ by where learning happens and what gets trained</a>
+<ul><li><a href="#summary-comparison-of-all-techniques">Summary comparison of all techniques</a></li></ul>
+</li>
+<li><a href="#fixing-the-simulator-calibration-learned-corrections-and-sim">Fixing the simulator: calibration, learned corrections and sim-side robustness</a>
+<ul><li><a href="#distributional-calibration-beats-point-estimates-for-contact">Distributional calibration beats point estimates for contact parameters</a></li><li><a href="#learned-corrections-target-controller-overshoot-not-the-sock">Learned corrections target controller overshoot, not the socket</a></li><li><a href="#sim-side-robustness-has-the-only-explicit-snap-fit-result">Sim-side robustness has the only explicit snap-fit result</a></li></ul>
+</li>
+<li><a href="#learning-on-the-robot-off-policy-rl-and-residuals-hold-the-r">Learning on the robot: off-policy RL and residuals hold the real insertion wins</a>
+<ul><li><a href="#the-hil-serl-lineage-is-the-de-facto-on-robot-recipe">The HIL-SERL lineage is the de facto on-robot recipe</a></li><li><a href="#bounded-residuals-on-a-frozen-base-are-the-strongest-precise">Bounded residuals on a frozen base are the strongest precise-insertion pattern</a></li></ul>
+</li>
+<li><a href="#generative-and-vla-post-training-lives-mostly-in-simulation">Generative and VLA post-training lives mostly in simulation</a>
+</li>
+<li><a href="#rewards-interventions-resets-and-evaluation-decide-whether-r">Rewards, interventions, resets and evaluation decide whether real RL works</a>
+</li>
+<li><a href="#the-shared-math">The shared math: one template, many knobs</a>
+<ul><li><a href="#math-skeleton">The common skeleton</a></li><li><a href="#math-critic">Learning a critic</a></li><li><a href="#math-policy">Improving the policy</a></li><li><a href="#math-action">Changing what the policy controls</a></li><li><a href="#math-gap">Closing the sim–real gap</a></li><li><a href="#math-reward">Rewards and force safety</a></li><li><a href="#math-ours">What the math says about our USB-C residual</a></li><li><a href="#math-factors">Factor-to-term map</a></li></ul>
+</li>
+<li><a href="#which-findings-to-trust">Which findings to trust</a>
+</li>
+<li><a href="#six-gaps-trace-to-physics-the-sim-never-contained">Six gaps trace to physics the sim never contained</a>
+</li>
+<li><a href="#conclusion-and-ranked-recommendation">Conclusion and ranked recommendation</a>
+</li>
+</ol></nav>
+  <main>
+    <section id="seven-families-differ-by-where-learning-happens-and-what-get"><h2>Seven families differ by where learning happens and what gets trained</h2>
+<p>The families differ on two axes: where the gradient steps happen (a corrected simulator, a randomized simulator, the real robot, or a learned video model) and what is trained (the whole policy, a residual, a noise or latent input, a critic used for reranking, or the simulator itself). That split predicts the data cost and the safety profile better than any algorithmic detail. Sim-side families need real data only to measure or fit parameters. On-robot families need demonstrations, a reward detector, resets and a safety stack. VLA-scale families mostly report simulation benchmarks where insertion is absent.</p>
+<h3 id="summary-comparison-of-all-techniques">Summary comparison of all techniques</h3><div class="fammap" role="group" aria-label="Filter the table by family">
+<button type="button" class="fam-card" data-fam="1" id="fam-1" aria-pressed="false"><span class="fnum">1</span><span class="fname">Real-to-sim calibration</span><span class="fkv"><span>Learns in</span>Corrected simulator</span><span class="fkv"><span>Trains</span>Simulator parameters</span><span class="fstats"><b>5</b> rows · <b>4</b> real · <b class="hi">2</b> high</span></button>
+<button type="button" class="fam-card" data-fam="2" id="fam-2" aria-pressed="false"><span class="fnum">2</span><span class="fname">Learned dynamics corrections</span><span class="fkv"><span>Learns in</span>Sim plus a learned model</span><span class="fkv"><span>Trains</span>Actuator net, Δa or g(s,a)</span><span class="fstats"><b>4</b> rows · <b>3</b> real · <b class="hi">0</b> high</span></button>
+<button type="button" class="fam-card" data-fam="3" id="fam-3" aria-pressed="false"><span class="fnum">3</span><span class="fname">Sim robustness &amp; adaptation</span><span class="fkv"><span>Learns in</span>Randomized simulator</span><span class="fkv"><span>Trains</span>Whole policy + adaptation module</span><span class="fstats"><b>5</b> rows · <b>5</b> real · <b class="hi">4</b> high</span></button>
+<button type="button" class="fam-card" data-fam="4" id="fam-4" aria-pressed="false"><span class="fnum">4</span><span class="fname">On-robot off-policy RL</span><span class="fkv"><span>Learns in</span>Real robot</span><span class="fkv"><span>Trains</span>Whole policy or action head</span><span class="fstats"><b>6</b> rows · <b>6</b> real · <b class="hi">3</b> high</span></button>
+<button type="button" class="fam-card" data-fam="5" id="fam-5" aria-pressed="false"><span class="fnum">5</span><span class="fname">Residual RL</span><span class="fkv"><span>Learns in</span>Real robot or sim</span><span class="fkv"><span>Trains</span>Bounded residual on a frozen base</span><span class="fstats"><b>4</b> rows · <b>4</b> real · <b class="hi">3</b> high</span></button>
+<button type="button" class="fam-card" data-fam="6" id="fam-6" aria-pressed="false"><span class="fnum">6</span><span class="fname">Generative / VLA post-training</span><span class="fkv"><span>Learns in</span>Mostly simulation</span><span class="fkv"><span>Trains</span>Denoiser, noise input, critic or advantage prompt</span><span class="fstats"><b>5</b> rows · <b>5</b> real · <b class="hi">0</b> high</span></button>
+<button type="button" class="fam-card" data-fam="7" id="fam-7" aria-pressed="false"><span class="fnum">7</span><span class="fname">World-model RL</span><span class="fkv"><span>Learns in</span>Learned video model</span><span class="fkv"><span>Trains</span>Policy inside the world model</span><span class="fstats"><b>1</b> rows · <b>0</b> real · <b class="hi">0</b> high</span></button>
+<button type="button" class="fam-card" data-fam="E" id="fam-E" aria-pressed="false"><span class="fnum">+</span><span class="fname">Enablers</span><span class="fkv"><span>Learns in</span>Around any loop</span><span class="fkv"><span>Trains</span>Rewards, interventions, resets, evaluation, co-training</span><span class="fstats"><b>5</b> rows · <b>5</b> real · <b class="hi">2</b> high</span></button>
+</div>
+<div class="filters" role="toolbar" aria-label="Table filters">
+  <div class="fgroup"><span class="flabel">Insertion relevance</span>
+    <button type="button" class="chip" data-rel="all" aria-pressed="true" id="rel-all">All</button>
+    <button type="button" class="chip" data-rel="high" aria-pressed="false" id="rel-high">High</button>
+    <button type="button" class="chip" data-rel="medhigh,med,lowmed" aria-pressed="false" id="rel-med">Medium</button>
+    <button type="button" class="chip" data-rel="low" aria-pressed="false" id="rel-low">Low</button></div>
+  <div class="fgroup"><label class="toggle" for="realonly"><input type="checkbox" id="realonly"> Real-robot results only</label></div>
+  <div class="fgroup count" aria-live="polite"><span id="rowcount"></span></div>
+</div><div class="tablewrap"><table id="summary" class="summary"><thead><tr>
+<th scope="col">Family</th>
+<th scope="col">Method (key papers)</th>
+<th scope="col">Real-robot data needed</th>
+<th scope="col">Real results shown</th>
+<th scope="col">Insertion relevance</th>
+</tr></thead><tbody>
+<tr data-fam="1" data-real="yes" data-rel="med">
+<td class="fam">Real-to-sim calibration</td>
+<td class="meth">Classical sysID + DR (Tan 2018<sup class="flag mem" title="From memory, not re-verified">†</sup>), gain-only calibration (X2Real)</td><td>Real joint/EE trajectories; no policy rollouts</td>
+<td><span class="real yes">Yes</span><span class="realnote">(locomotion<sup class="flag mem" title="From memory, not re-verified">†</sup>); X2Real: not stated</span></td>
+<td><span class="rel med">Med</span></td></tr>
+<tr data-fam="1" data-real="yes" data-rel="high">
+<td class="fam">Real-to-sim calibration</td>
+<td class="meth">Distributional fitting: SimOpt<sup class="flag mem" title="From memory, not re-verified">†</sup>, BayesSim<sup class="flag mem" title="From memory, not re-verified">†</sup>, DROPO<sup class="flag mem" title="From memory, not re-verified">†</sup>, BayRn<sup class="flag mem" title="From memory, not re-verified">†</sup></td><td>DROPO: offline transitions only; SimOpt: a few policy rollouts per iteration; BayRn: real returns</td>
+<td><span class="real yes">Yes</span><span class="realnote">(SimOpt swing-peg-in-hole<sup class="flag mem" title="From memory, not re-verified">†</sup>)</span></td>
+<td><span class="rel high">High</span></td></tr>
+<tr data-fam="1" data-real="yes" data-rel="high">
+<td class="fam">Real-to-sim calibration</td>
+<td class="meth">Informative excitation for sysID (ASID<sup class="flag mem" title="From memory, not re-verified">†</sup>)</td><td>Short real exploration runs</td>
+<td><span class="real yes">Yes</span><span class="realnote"><sup class="flag mem" title="From memory, not re-verified">†</sup></span></td>
+<td><span class="rel high">High</span></td></tr>
+<tr data-fam="1" data-real="no" data-rel="low">
+<td class="fam">Real-to-sim calibration</td>
+<td class="meth">Differentiable-sim fitting (NeuralSim<sup class="flag mem" title="From memory, not re-verified">†</sup>, Lutter<sup class="flag mem" title="From memory, not re-verified">†</sup>)</td><td>Real trajectories</td>
+<td><span class="real no">No</span><span class="realnote">t extracted</span></td>
+<td><span class="rel low">Low</span></td></tr>
+<tr data-fam="1" data-real="yes" data-rel="med">
+<td class="fam">Real-to-sim calibration</td>
+<td class="meth">Scene/visual twins (RialTo<sup class="flag mem" title="From memory, not re-verified">†</sup>, Real2Sim2Real<sup class="flag mem" title="From memory, not re-verified">†</sup>, 3DGS twins<sup class="flag snip" title="Snippet-only, or figures conflict between versions">‡</sup>)</td><td>Scans or multi-view captures, a few demos</td>
+<td><span class="real yes">Yes</span><span class="realnote">(abstract-level<sup class="flag snip" title="Snippet-only, or figures conflict between versions">‡</sup>)</span></td>
+<td><span class="rel med">Med (vision only)</span></td></tr>
+<tr data-fam="2" data-real="yes" data-rel="med">
+<td class="fam">Learned dynamics corrections</td>
+<td class="meth">Actuator networks (Hwangbo 2019<sup class="flag mem" title="From memory, not re-verified">†</sup>)</td><td>Real actuator logs</td>
+<td><span class="real yes">Yes</span><span class="realnote">(ANYmal<sup class="flag mem" title="From memory, not re-verified">†</sup>)</span></td>
+<td><span class="rel med">Med</span></td></tr>
+<tr data-fam="2" data-real="yes" data-rel="medhigh">
+<td class="fam">Learned dynamics corrections</td>
+<td class="meth">Delta-action model (ASAP)</td><td>Real rollouts of current policy</td>
+<td><span class="real yes">Yes</span><span class="realnote">(Unitree G1)</span></td>
+<td><span class="rel medhigh">Med–High</span></td></tr>
+<tr data-fam="2" data-real="no" data-rel="med">
+<td class="fam">Learned dynamics corrections</td>
+<td class="meth">Neural-augmented / hybrid physics (Golemo NAS<sup class="flag mem" title="From memory, not re-verified">†</sup>, TossingBot<sup class="flag mem" title="From memory, not re-verified">†</sup>, Ajay<sup class="flag mem" title="From memory, not re-verified">†</sup>), learned contact (ContactNets<sup class="flag mem" title="From memory, not re-verified">†</sup>)</td><td>Real trajectories / impacts</td>
+<td><span class="real no">No</span><span class="realnote">Mixed<sup class="flag mem" title="From memory, not re-verified">†</sup></span></td>
+<td><span class="rel med">Med (detent term)</span></td></tr>
+<tr data-fam="2" data-real="yes" data-rel="lowmed">
+<td class="fam">Learned dynamics corrections</td>
+<td class="meth">Grounded action transformation (GAT, SGAT<sup class="flag mem" title="From memory, not re-verified">†</sup>, RGAT<sup class="flag mem" title="From memory, not re-verified">†</sup>, GARAT<sup class="flag mem" title="From memory, not re-verified">†</sup>)</td><td>Real state-action trajectories, no reward</td>
+<td><span class="real yes">Yes</span><span class="realnote">(NAO walking)</span></td>
+<td><span class="rel lowmed">Low–Med</span></td></tr>
+<tr data-fam="3" data-real="yes" data-rel="med">
+<td class="fam">Sim robustness &amp; adaptation</td>
+<td class="meth">DR, ADR<sup class="flag mem" title="From memory, not re-verified">†</sup>, Active DR<sup class="flag mem" title="From memory, not re-verified">†</sup>, DORAEMON<sup class="flag mem" title="From memory, not re-verified">†</sup></td><td>None for training</td>
+<td><span class="real yes">Yes</span><span class="realnote">(Rubik's cube<sup class="flag mem" title="From memory, not re-verified">†</sup>)</span></td>
+<td><span class="rel med">Med</span></td></tr>
+<tr data-fam="3" data-real="yes" data-rel="high">
+<td class="fam">Sim robustness &amp; adaptation</td>
+<td class="meth">Assembly sim2real recipes (IndustReal, FORGE, AutoMate, SRSA, Refinery, Factory<sup class="flag mem" title="From memory, not re-verified">†</sup>)</td><td>None for training; pose calibration, perception data</td>
+<td><span class="real yes">Yes</span><span class="realnote"></span></td>
+<td><span class="rel high">High</span></td></tr>
+<tr data-fam="3" data-real="yes" data-rel="high">
+<td class="fam">Sim robustness &amp; adaptation</td>
+<td class="meth">History/extrinsics adaptation (RMA<sup class="flag mem" title="From memory, not re-verified">†</sup>, teacher-student<sup class="flag mem" title="From memory, not re-verified">†</sup>, LSTM-DR<sup class="flag mem" title="From memory, not re-verified">†</sup>)</td><td>None for training</td>
+<td><span class="real yes">Yes</span><span class="realnote"><sup class="flag mem" title="From memory, not re-verified">†</sup> (not insertion)</span></td>
+<td><span class="rel high">High</span></td></tr>
+<tr data-fam="3" data-real="yes" data-rel="high">
+<td class="fam">Sim robustness &amp; adaptation</td>
+<td class="meth">Proprio/force-first insertion (PACE, blind proprio, InsertAnything)</td><td>None (zero-shot)</td>
+<td><span class="real yes">Yes</span><span class="realnote"></span></td>
+<td><span class="rel high">High</span></td></tr>
+<tr data-fam="3" data-real="yes" data-rel="high">
+<td class="fam">Sim robustness &amp; adaptation</td>
+<td class="meth">Meta-RL for sim2real (Schoettler 2020, Arndt<sup class="flag mem" title="From memory, not re-verified">†</sup>)</td><td>&lt;20 real trials (counts not re-verified)</td>
+<td><span class="real yes">Yes</span><span class="realnote">(connector insertion)</span></td>
+<td><span class="rel high">High</span></td></tr>
+<tr data-fam="4" data-real="yes" data-rel="high">
+<td class="fam">On-robot off-policy RL</td>
+<td class="meth">RLPD → SERL → HIL-SERL</td><td>20–30 demos, ~5 min classifier labels, 20 min–2.5 h online</td>
+<td><span class="real yes">Yes</span><span class="realnote">(USB, RAM, PCB 100%)</span></td>
+<td><span class="rel high">High</span></td></tr>
+<tr data-fam="4" data-real="yes" data-rel="medhigh">
+<td class="fam">On-robot off-policy RL</td>
+<td class="meth">ConRFT (VLA consistency head)</td><td>20–30 demos, 45–90 min online</td>
+<td><span class="real yes">Yes</span><span class="realnote"></span></td>
+<td><span class="rel medhigh">Med–High</span></td></tr>
+<tr data-fam="4" data-real="yes" data-rel="high">
+<td class="fam">On-robot off-policy RL</td>
+<td class="meth">SHaRe-RL (primitives + adaptive force limits)</td><td>20 demos, ~3 h</td>
+<td><span class="real yes">Yes</span><span class="realnote">(snap-in connector 95%)</span></td>
+<td><span class="rel high">High</span></td></tr>
+<tr data-fam="4" data-real="yes" data-rel="high">
+<td class="fam">On-robot off-policy RL</td>
+<td class="meth">Offline-to-online: AWAC, IQL, Cal-QL, WSRL</td><td>Offline transitions + short online phase</td>
+<td><span class="real yes">Yes</span><span class="realnote">(WSRL peg 20/20)</span></td>
+<td><span class="rel high">High</span></td></tr>
+<tr data-fam="4" data-real="yes" data-rel="med">
+<td class="fam">On-robot off-policy RL</td>
+<td class="meth">Real PPO in denoising (RL-100)</td><td>Demos + real rollouts (hours not extracted)</td>
+<td><span class="real yes">Yes</span><span class="realnote"></span></td>
+<td><span class="rel med">Med</span></td></tr>
+<tr data-fam="4" data-real="yes" data-rel="low">
+<td class="fam">On-robot off-policy RL</td>
+<td class="meth">On-robot world model (DayDreamer)</td><td>~1 h+ real interaction</td>
+<td><span class="real yes">Yes</span><span class="realnote"></span></td>
+<td><span class="rel low">Low</span></td></tr>
+<tr data-fam="5" data-real="yes" data-rel="high">
+<td class="fam">Residual RL</td>
+<td class="meth">Residual on hand-designed controller (Johannink, Silver, Schoettler 2019)</td><td>Real online RL</td>
+<td><span class="real yes">Yes</span><span class="realnote">(Schoettler: D-Sub, Model-E 100%)</span></td>
+<td><span class="rel high">High</span></td></tr>
+<tr data-fam="5" data-real="yes" data-rel="med">
+<td class="fam">Residual RL</td>
+<td class="meth">Residual on BC/diffusion (ResiP, Policy Decorator, ResFiT)</td><td>ResFiT: demos + 15–76 min</td>
+<td><span class="real yes">Yes</span><span class="realnote">ResiP/PD: No (sim); ResFiT: Yes</span></td>
+<td><span class="rel med">Med</span></td></tr>
+<tr data-fam="5" data-real="yes" data-rel="high">
+<td class="fam">Residual RL</td>
+<td class="meth">Sim base + real residual (SPARR, TRANSIC<sup class="flag mem" title="From memory, not re-verified">†</sup>, admittance residual<sup class="flag mem" title="From memory, not re-verified">†</sup>)</td><td>Real online RL or human corrections</td>
+<td><span class="real yes">Yes</span><span class="realnote"></span></td>
+<td><span class="rel high">High</span></td></tr>
+<tr data-fam="5" data-real="yes" data-rel="high">
+<td class="fam">Residual RL</td>
+<td class="meth">Residual on VLA (PLD, HiL-ResRL, FIND, ForceRFT, TORL-VLA, object-centric)</td><td>~50 base successes + 1.5–8 h</td>
+<td><span class="real yes">Yes</span><span class="realnote"></span></td>
+<td><span class="rel high">High (PLD, ForceRFT)</span></td></tr>
+<tr data-fam="6" data-real="yes" data-rel="lowmed">
+<td class="fam">Generative/VLA post-training</td>
+<td class="meth">PG through denoising (DPPO, ReinFlow, FPO/FPO++, πRL, Diffusion-QL<sup class="flag mem" title="From memory, not re-verified">†</sup>)</td><td>None (sim)</td>
+<td><span class="real yes">Yes</span><span class="realnote">DPPO: Yes (zero-shot 16/20); others No</span></td>
+<td><span class="rel lowmed">Low–Med</span></td></tr>
+<tr data-fam="6" data-real="yes" data-rel="low">
+<td class="fam">Generative/VLA post-training</td>
+<td class="meth">Steering frozen policies (DSRL, V-GPS, IDQL<sup class="flag mem" title="From memory, not re-verified">†</sup>, PA-RL, GR-RL, PoCo)</td><td>40–80 episodes; 40 min–2 h</td>
+<td><span class="real yes">Yes</span><span class="realnote"></span></td>
+<td><span class="rel low">Low</span></td></tr>
+<tr data-fam="6" data-real="yes" data-rel="low">
+<td class="fam">Generative/VLA post-training</td>
+<td class="meth">Online VLA RL in sim (VLA-RL, SimpleVLA-RL, RL4VLA, RIPT-VLA, RLinf-VLA, FLaRe)</td><td>None</td>
+<td><span class="real yes">Yes</span><span class="realnote">SimpleVLA-RL, FLaRe: Yes (sim→real); others No</span></td>
+<td><span class="rel low">Low</span></td></tr>
+<tr data-fam="6" data-real="yes" data-rel="low">
+<td class="fam">Generative/VLA post-training</td>
+<td class="meth">Advantage-conditioned / reward-weighted (π*0.6 RECAP, advantage dissection, ACoB, ReinboT, GRAPE)</td><td>Hundreds of real trajectories per iteration</td>
+<td><span class="real yes">Yes</span><span class="realnote"></span></td>
+<td><span class="rel low">Low</span></td></tr>
+<tr data-fam="6" data-real="yes" data-rel="med">
+<td class="fam">Generative/VLA post-training</td>
+<td class="meth">RL-to-SFT distillation (RLDG, PLD distill, iRe-VLA, ConCent, RL-Co<sup class="flag snip" title="Snippet-only, or figures conflict between versions">‡</sup>, TacCoRL)</td><td>RL specialist rollouts</td>
+<td><span class="real yes">Yes</span><span class="realnote">(RLDG connectors)</span></td>
+<td><span class="rel med">Med</span></td></tr>
+<tr data-fam="7" data-real="no" data-rel="low">
+<td class="fam">World-model RL</td>
+<td class="meth">Video world models as simulators/evaluators (WMPO, VLA-RFT, WoVR, World-Env, Ctrl-World, DreamGen, WorldGym)</td><td>Robot video for WM fine-tuning</td>
+<td><span class="real no">No</span><span class="realnote">Mostly No / unconfirmed</span></td>
+<td><span class="rel low">Low</span></td></tr>
+<tr data-fam="E" data-real="yes" data-rel="high">
+<td class="fam">Enabler</td>
+<td class="meth">Success classifiers, VLM rewards, F/T success detection</td><td>~200 pos / 1000 neg images (~5 min)</td>
+<td><span class="real yes">Yes</span><span class="realnote"></span></td>
+<td><span class="rel high">High</span></td></tr>
+<tr data-fam="E" data-real="yes" data-rel="high">
+<td class="fam">Enabler</td>
+<td class="meth">Human-in-the-loop (HG-DAgger<sup class="flag mem" title="From memory, not re-verified">†</sup>, RLIF<sup class="flag mem" title="From memory, not re-verified">†</sup>, Sirius<sup class="flag mem" title="From memory, not re-verified">†</sup>, PEBBLE<sup class="flag mem" title="From memory, not re-verified">†</sup>)</td><td>Operator time</td>
+<td><span class="real yes">Yes</span><span class="realnote"></span></td>
+<td><span class="rel high">High (interventions); Low (preferences)</span></td></tr>
+<tr data-fam="E" data-real="yes" data-rel="med">
+<td class="fam">Enabler</td>
+<td class="meth">Resets (LNT<sup class="flag mem" title="From memory, not re-verified">†</sup>, MEDAL<sup class="flag mem" title="From memory, not re-verified">†</sup>, MEDAL++, SERL forward-backward)</td><td>Same as RL</td>
+<td><span class="real yes">Yes</span><span class="realnote"></span></td>
+<td><span class="rel med">Med</span></td></tr>
+<tr data-fam="E" data-real="yes" data-rel="med">
+<td class="fam">Enabler</td>
+<td class="meth">Deploy evaluation (STEP, N-SCORE<sup class="flag snip" title="Snippet-only, or figures conflict between versions">‡</sup>, SIMPLER, PolaRiS<sup class="flag snip" title="Snippet-only, or figures conflict between versions">‡</sup>)</td><td>~20 paired real trials per policy</td>
+<td><span class="real yes">Yes</span><span class="realnote"></span></td>
+<td><span class="rel med">Med</span></td></tr>
+<tr data-fam="E" data-real="yes" data-rel="medhigh">
+<td class="fam">Enabler</td>
+<td class="meth">Sim+real co-training (RLPD 50/50, Di-Castro<sup class="flag snip" title="Snippet-only, or figures conflict between versions">‡</sup>, SimLauncher<sup class="flag snip" title="Snippet-only, or figures conflict between versions">‡</sup>, TwinRL<sup class="flag snip" title="Snippet-only, or figures conflict between versions">‡</sup>, Maddukuri)</td><td>Real buffer alongside sim</td>
+<td><span class="real yes">Yes</span><span class="realnote"></span></td>
+<td><span class="rel medhigh">Med–High</span></td></tr>
+</tbody></table></div>
+</section>
+<section id="fixing-the-simulator-calibration-learned-corrections-and-sim"><h2>Fixing the simulator: calibration, learned corrections and sim-side robustness</h2>
+<h3 id="distributional-calibration-beats-point-estimates-for-contact">Distributional calibration beats point estimates for contact parameters</h3>
+<article class="tech" id="t-classical-system-identification-and-gain-calibration"><header><h4>Classical system identification and gain calibration</h4><span class="rel med">Insertion: Medium</span></header>
+<div class="seg"><span class="lab">Idea</span><p>measure physical parameters such as motor models, latency and controller gains from real logs, set them in sim, and usually add domain randomization on top.</p></div>
+<div class="seg"><span class="lab">Key papers</span><p>Tan et al. 2018<sup class="flag mem" title="From memory, not re-verified">†</sup> is the canonical "sysID + DR" recipe (<a href="https://arxiv.org/abs/1804.10332" target="_blank" rel="noopener">arXiv 1804.10332</a>). The survey by Zhao et al. 2020<sup class="flag mem" title="From memory, not re-verified">†</sup> (<a href="https://arxiv.org/abs/2009.13303" target="_blank" rel="noopener">arXiv 2009.13303</a>) and the review by Muratore et al. 2022<sup class="flag mem" title="From memory, not re-verified">†</sup> (<a href="https://arxiv.org/abs/2111.00956" target="_blank" rel="noopener">arXiv 2111.00956</a>) give the taxonomy. X2Real (2026) calibrates control gains by matching real and simulated end-effector trajectories (<a href="https://arxiv.org/pdf/2609.27449" target="_blank" rel="noopener">X2Real</a>).</p></div>
+<div class="seg"><span class="lab">Data</span><p>real trajectories only, with no policy in the loop.</p></div>
+<div class="seg"><span class="lab">Safety</span><p>the excitation is scripted, so risk is low.</p></div>
+<div class="seg"><span class="lab">Strengths and weaknesses</span><p>it is cheap and interpretable. However, X2Real warns that <strong>gains that minimise trajectory error may not be optimal for contact-rich tasks</strong>, because actuator dynamics couple with unobserved forces. Its authors name force-informed manipulation sysID as an open problem (<a href="https://arxiv.org/pdf/2609.27449" target="_blank" rel="noopener">X2Real</a>), and PACE calls sysID "often costly and task-specific" (<a href="https://arxiv.org/abs/2609.07534" target="_blank" rel="noopener">PACE</a>).</p></div>
+<div class="seg"><span class="lab">Insertion relevance</span><p>medium. It is the right tool for the admittance controller's cap overshoot only if the excitation includes contact.</p></div>
+</article>
+<article class="tech" id="t-distribution-fitting-from-real-data-simopt-bayessim-dropo-ba"><header><h4>Distribution fitting from real data (SimOpt<sup class="flag mem" title="From memory, not re-verified">†</sup>, BayesSim<sup class="flag mem" title="From memory, not re-verified">†</sup>, DROPO<sup class="flag mem" title="From memory, not re-verified">†</sup>, BayRn<sup class="flag mem" title="From memory, not re-verified">†</sup>)</h4><span class="rel high">Insertion: High</span></header>
+<div class="seg"><span class="lab">Idea</span><p>fit the randomization distribution rather than a single parameter vector, so the policy stays robust to whatever the data can't pin down. SimOpt iteratively matches simulated observation trajectories to real rollouts of the current policy, and was shown on <strong>swing-peg-in-hole</strong> with an ABB YuMi (<a href="https://arxiv.org/abs/1810.05687" target="_blank" rel="noopener">arXiv 1810.05687</a>). BayesSim learns a likelihood-free posterior over simulator parameters (<a href="https://arxiv.org/abs/1906.01728" target="_blank" rel="noopener">arXiv 1906.01728</a>). DROPO maximises the likelihood of an <strong>offline</strong> real dataset by replaying real actions from real states, which requires that the sim state can be set to the real one (<a href="https://arxiv.org/abs/2201.08434" target="_blank" rel="noopener">arXiv 2201.08434</a>). BayRn runs Bayesian optimisation over DR parameters with real return as the objective (<a href="https://arxiv.org/abs/2003.02471" target="_blank" rel="noopener">arXiv 2003.02471</a>).</p></div>
+<div class="seg"><span class="lab">Data</span><p>DROPO needs only pre-collected transitions, SimOpt needs a few policy rollouts per iteration, and BayRn needs real policy evaluations.</p></div>
+<div class="seg"><span class="lab">Safety</span><p>DROPO is the safest because its data can come from slow scripted probes. SimOpt and BayRn put the current policy on hardware.</p></div>
+<div class="seg"><span class="lab">Strengths and weaknesses</span><p>these methods handle the poor identifiability of contact stiffness, detent force and friction. The weakness is evidential: <strong>no published method fits a connector detent profile or a socket-mount stiffness from real F/T traces</strong>, and the notes found none.</p></div>
+<div class="seg"><span class="lab">Insertion relevance</span><p>high. The researchers infer that <strong>10–30 slow probing insertions</strong> (F/T at ≥500 Hz, joint states, commanded actions, lateral excitation and over-the-detent pushes) are enough to fit 3–6 parameters. This dataset size is the researchers' inference, not a published result.</p></div>
+</article>
+<article class="tech" id="t-informative-excitation-asid"><header><h4>Informative excitation (ASID<sup class="flag mem" title="From memory, not re-verified">†</sup>)</h4><span class="rel high">Insertion: High</span></header>
+<div class="seg"><span class="lab">Idea</span><p>use sim to learn an exploration policy that collects real data with maximal Fisher information, then identify parameters and train the task policy (<a href="https://arxiv.org/abs/2404.12308" target="_blank" rel="noopener">arXiv 2404.12308</a>).</p></div>
+<div class="seg"><span class="lab">Data</span><p>short exploratory real runs.</p></div>
+<div class="seg"><span class="lab">Safety</span><p>exploration is learned, so it needs the same force caps as any real RL.</p></div>
+<div class="seg"><span class="lab">Strengths and weaknesses</span><p>it fixes the core problem of passive data, which is that nominal insertions barely excite lateral mount compliance.</p></div>
+<div class="seg"><span class="lab">Insertion relevance</span><p>high as a design principle. Even without ASID itself, deliberate lateral wiggles at contact should be part of the probing protocol.</p></div>
+</article>
+<article class="tech" id="t-differentiable-sim-fitting-neuralsim-lutter-et-al"><header><h4>Differentiable-sim fitting (NeuralSim<sup class="flag mem" title="From memory, not re-verified">†</sup>, Lutter et al.<sup class="flag mem" title="From memory, not re-verified">†</sup>)</h4><span class="rel low">Insertion: Low</span></header>
+<div class="seg"><span class="lab">Idea</span><p>fit physical parameters by gradient descent through a differentiable simulator, with neural residuals where the analytic model falls short (<a href="https://arxiv.org/abs/2011.04217" target="_blank" rel="noopener">arXiv 2011.04217</a>; <a href="https://arxiv.org/abs/2011.01734" target="_blank" rel="noopener">arXiv 2011.01734</a>).</p></div>
+<div class="seg"><span class="lab">Data</span><p>real trajectories.</p></div>
+<div class="seg"><span class="lab">Safety</span><p>offline.</p></div>
+<div class="seg"><span class="lab">Strengths and weaknesses</span><p>gradient-based fitting is precise, but contact gradients are brittle and these papers aren't about insertion.</p></div>
+<div class="seg"><span class="lab">Insertion relevance</span><p>low.</p></div>
+</article>
+<article class="tech" id="t-scene-and-visual-twins"><header><h4>Scene and visual twins</h4><span class="rel med">Insertion: Medium</span></header>
+<div class="seg"><span class="lab">Idea</span><p>reconstruct the real scene's geometry and appearance in sim, then train or evaluate there. RialTo<sup class="flag mem" title="From memory, not re-verified">†</sup> scans the scene, imports a few real demos, runs RL in the twin and distills back to a point-cloud policy (<a href="https://arxiv.org/abs/2403.03949" target="_blank" rel="noopener">arXiv 2403.03949</a>). Real2Sim2Real<sup class="flag mem" title="From memory, not re-verified">†</sup> tunes parameters from self-supervised trials for cable casting (<a href="https://arxiv.org/abs/2111.04814" target="_blank" rel="noopener">arXiv 2111.04814</a>). The Gaussian-splat twins are RL-GSBridge (<a href="https://arxiv.org/html/2409.20291v2" target="_blank" rel="noopener">arXiv 2409.20291</a>), GSWorld (<a href="https://arxiv.org/html/2510.20813v1" target="_blank" rel="noopener">arXiv 2510.20813</a>), RoboSimGS (<a href="https://arxiv.org/html/2510.10637v1" target="_blank" rel="noopener">arXiv 2510.10637</a>) and TwinAligner, which adds dynamics alignment (<a href="https://arxiv.org/pdf/2512.19390v1" target="_blank" rel="noopener">arXiv 2512.19390</a>). Their success rates come from abstracts only<sup class="flag snip" title="Snippet-only, or figures conflict between versions">‡</sup>.</p></div>
+<div class="seg"><span class="lab">Data</span><p>scans or multi-view captures, plus a few demos.</p></div>
+<div class="seg"><span class="lab">Safety</span><p>offline.</p></div>
+<div class="seg"><span class="lab">Strengths and weaknesses</span><p>these methods close the visual and geometric gap, but <strong>they do not identify contact stiffness or detents</strong>.</p></div>
+<div class="seg"><span class="lab">Insertion relevance</span><p>medium, and only for the D405 out-of-distribution problem.</p></div>
+</article>
+<h3 id="learned-corrections-target-controller-overshoot-not-the-sock">Learned corrections target controller overshoot, not the socket</h3>
+<article class="tech" id="t-actuator-networks-hwangbo-et-al-2019"><header><h4>Actuator networks (Hwangbo et al. 2019<sup class="flag mem" title="From memory, not re-verified">†</sup>)</h4><span class="rel med">Insertion: Medium</span></header>
+<div class="seg"><span class="lab">Idea</span><p>an MLP trained on real actuator data maps a history of joint errors and velocities to torque, and replaces the ideal actuator in the training sim (<a href="https://arxiv.org/abs/1901.08652" target="_blank" rel="noopener">arXiv 1901.08652</a>).</p></div>
+<div class="seg"><span class="lab">Data</span><p>real actuator logs.</p></div>
+<div class="seg"><span class="lab">Safety</span><p>logging is low risk.</p></div>
+<div class="seg"><span class="lab">Strengths and weaknesses</span><p>it captures unmodelled bandwidth and lag, but all the evidence is from legged robots.</p></div>
+<div class="seg"><span class="lab">Insertion relevance</span><p>medium. The project's env uses <strong>ideal torque motors</strong>, so any real controller bandwidth or overshoot is entirely absent from sim, which is the likely source of the cap-overshoot mismatch.</p></div>
+</article>
+<article class="tech" id="t-delta-action-models-asap-2025"><header><h4>Delta-action models (ASAP, 2025)</h4><span class="rel medhigh">Insertion: Med–High</span></header>
+<div class="seg"><span class="lab">Idea</span><p>pre-train in sim, then deploy and log. Next, learn a residual Δa so that the simulator driven by a_real + Δa reproduces the real states. Freeze Δa in sim, fine-tune the policy, and deploy without Δa (<a href="https://arxiv.org/abs/2502.01143" target="_blank" rel="noopener">arXiv 2502.01143</a>; <a href="https://www.ri.cmu.edu/project/asap/" target="_blank" rel="noopener">CMU RI</a>). It reported lower tracking error than SysID, DR and delta-dynamics baselines on a real Unitree G1.</p></div>
+<div class="seg"><span class="lab">Data</span><p>real rollouts of the current policy.</p></div>
+<div class="seg"><span class="lab">Safety</span><p>rollouts run the current policy on hardware.</p></div>
+<div class="seg"><span class="lab">Strengths and weaknesses</span><p>it is simple and is removed at deployment. However, a fine-tuned policy can exploit Δa outside the state distribution it was fitted on, so the researchers infer that collect–refit–fine-tune should be iterated. <strong>No application to force-controlled arm insertion was found.</strong></p></div>
+<div class="seg"><span class="lab">Insertion relevance</span><p>medium-high for controller-side mismatch.</p></div>
+</article>
+<article class="tech" id="t-neural-augmented-and-hybrid-physics"><header><h4>Neural-augmented and hybrid physics</h4><span class="rel med">Insertion: Medium</span></header>
+<div class="seg"><span class="lab">Idea</span><p>add a learned correction to the analytic simulator. Golemo's LSTM predicts the sim-to-real state difference (<a href="http://proceedings.mlr.press/v87/golemo18a.html" target="_blank" rel="noopener">PMLR v87</a>)<sup class="flag mem" title="From memory, not re-verified">†</sup>. TossingBot learns a residual on ballistic physics (<a href="https://arxiv.org/abs/1903.11239" target="_blank" rel="noopener">arXiv 1903.11239</a>)<sup class="flag mem" title="From memory, not re-verified">†</sup>. Ajay et al. use stochastic neural augmentation (<a href="https://arxiv.org/abs/1808.03246" target="_blank" rel="noopener">arXiv 1808.03246</a>)<sup class="flag mem" title="From memory, not re-verified">†</sup>. ContactNets learns contact geometry and friction from impacts (<a href="https://arxiv.org/abs/2009.11193" target="_blank" rel="noopener">arXiv 2009.11193</a>)<sup class="flag mem" title="From memory, not re-verified">†</sup>.</p></div>
+<div class="seg"><span class="lab">Data</span><p>real trajectories.</p></div>
+<div class="seg"><span class="lab">Safety</span><p>offline.</p></div>
+<div class="seg"><span class="lab">Strengths and weaknesses</span><p>these are expressive but data-hungry for full contact.</p></div>
+<div class="seg"><span class="lab">Insertion relevance</span><p>medium in reduced form. The notes propose a <strong>parametric force-versus-depth detent term applied to <code>plug_free</code> near <code>seated_depth</code></strong>, fitted from real F/T, which is far cheaper than learning contact dynamics.</p></div>
+</article>
+<article class="tech" id="t-grounded-action-transformation-gat-family"><header><h4>Grounded action transformation (GAT family)</h4><span class="rel lowmed">Insertion: Low–Med</span></header>
+<div class="seg"><span class="lab">Idea</span><p>learn g(s,a) so that sim transitions mimic real ones, then train in the "grounded" sim. GAT composes a forward model of real dynamics with an inverse model of sim dynamics and gave a <strong>43.27% forward-velocity gain</strong> on NAO walking (<a href="https://ojs.aaai.org/index.php/AAAI/article/view/11124" target="_blank" rel="noopener">AAAI 2017</a>; <a href="https://www.cs.utexas.edu/~AustinVilla/papers/AAAI17-Hanna.pdf" target="_blank" rel="noopener">PDF</a>; <a href="https://link.springer.com/content/pdf/10.1007/s10994-021-05982-z.pdf" target="_blank" rel="noopener">journal</a>). SGAT<sup class="flag mem" title="From memory, not re-verified">†</sup> handles stochastic real dynamics (<a href="https://arxiv.org/abs/2008.01281" target="_blank" rel="noopener">arXiv 2008.01281</a>). RGAT<sup class="flag mem" title="From memory, not re-verified">†</sup> learns the transformer with RL (<a href="https://arxiv.org/abs/2008.01279" target="_blank" rel="noopener">arXiv 2008.01279</a>). GARAT<sup class="flag mem" title="From memory, not re-verified">†</sup> trains it adversarially (<a href="https://arxiv.org/abs/2008.01594" target="_blank" rel="noopener">arXiv 2008.01594</a>).</p></div>
+<div class="seg"><span class="lab">Data</span><p>real state-action trajectories, with no reward or resets.</p></div>
+<div class="seg"><span class="lab">Safety</span><p>low risk.</p></div>
+<div class="seg"><span class="lab">Strengths and weaknesses</span><p>it corrects actuator-side effects, but <strong>not environment-side contact forces</strong> such as mount compliance or a detent. It would need F/T in the state and F/T-rich real data, and <strong>has never been shown on contact-rich manipulation</strong>.</p></div>
+<div class="seg"><span class="lab">Insertion relevance</span><p>low-medium.</p></div>
+</article>
+<h3 id="sim-side-robustness-has-the-only-explicit-snap-fit-result">Sim-side robustness has the only explicit snap-fit result</h3>
+<article class="tech" id="t-domain-randomization-and-automatic-dr"><header><h4>Domain randomization and automatic DR</h4><span class="rel med">Insertion: Medium</span></header>
+<div class="seg"><span class="lab">Idea</span><p>train over wide parameter ranges. ADR<sup class="flag mem" title="From memory, not re-verified">†</sup> widens each range when boundary performance passes a threshold (<a href="https://arxiv.org/abs/1910.07113" target="_blank" rel="noopener">arXiv 1910.07113</a>). Active DR<sup class="flag mem" title="From memory, not re-verified">†</sup> seeks the most informative parameters (<a href="https://arxiv.org/abs/1904.04762" target="_blank" rel="noopener">arXiv 1904.04762</a>). DORAEMON<sup class="flag mem" title="From memory, not re-verified">†</sup> maximises DR entropy under a success constraint (<a href="https://arxiv.org/abs/2311.01885" target="_blank" rel="noopener">arXiv 2311.01885</a>).</p></div>
+<div class="seg"><span class="lab">Data</span><p>none for training.</p></div>
+<div class="seg"><span class="lab">Safety</span><p>the policy is never trained on hardware, but its first deployment is unvetted.</p></div>
+<div class="seg"><span class="lab">Strengths and weaknesses</span><p>it needs zero real data. However, ASAP notes that DR tends to produce <strong>over-conservative, slow policies</strong> (<a href="https://arxiv.org/abs/2502.01143" target="_blank" rel="noopener">arXiv 2502.01143</a>). A non-peer-reviewed practitioner blog lists <strong>snap-fit insertion among tasks that don't yet transfer well</strong> (<a href="https://www.roboticscenter.ai/blog/sim-to-real-tips-practitioners" target="_blank" rel="noopener">roboticscenter.ai</a>)<sup class="flag snip" title="Snippet-only, or figures conflict between versions">‡</sup>.</p></div>
+<div class="seg"><span class="lab">Insertion relevance</span><p>medium. DR only helps if the detent exists in sim to be randomized.</p></div>
+</article>
+<article class="tech" id="t-assembly-specific-sim-to-real-recipes-nvidia-line"><header><h4>Assembly-specific sim-to-real recipes (NVIDIA line)</h4></header>
+<div class="seg"><span class="lab">Idea</span><p>accurate SDF contact plus robustness-oriented training and deployment-time tuning, with <strong>no simulator fitting</strong>. Factory<sup class="flag mem" title="From memory, not re-verified">†</sup> provides GPU SDF contact (<a href="https://arxiv.org/abs/2205.03532" target="_blank" rel="noopener">arXiv 2205.03532</a>). IndustReal contributes three pieces (<a href="https://arxiv.org/html/2305.17110" target="_blank" rel="noopener">arXiv 2305.17110</a>):</p></div>
+<ul><li><strong>an SDF reward</strong>, which reached 88.6% sim success versus 54.2% for keypoints;</li><li><strong>SAPU</strong>, which discards episodes with more than 1 mm interpenetration;</li><li><strong>PLAI</strong>, a policy-level action integrator that applies actions to the previous <em>desired</em> pose. PLAI cut real reach error to about 2 mm versus 4.45 mm for Franka's controller, and a leaky variant prevents windup.</li></ul>
+<p>IndustReal reached <strong>83.3% real insertion (connectors 85%)</strong> with ±2 mm target noise. FORGE adds several pieces (<a href="https://arxiv.org/html/2408.04587v2" target="_blank" rel="noopener">FORGE</a>; <a href="https://noseworm.github.io/forge" target="_blank" rel="noopener">project</a>):</p>
+<ul><li>a <strong>force-threshold input</strong> F_th ∈ [5, 10] N with a penalty above it;</li><li>a success-prediction head;</li><li>randomization of friction, kp ∈ [400, 800] and a force dead zone of [0, 5] N.</li></ul>
+<p>On a real peg, FORGE cut <strong>peak force from 21.15 N to 12.84 N</strong> at similar success (0.84 vs 0.82). Its <strong>snap-fit buckle</strong> is the closest published analogue to the USB-C detent. The clips are modelled as torsion springs with randomized stiffness. The real buckle needs <strong>15 N</strong>. The threshold is auto-tuned on hardware from 7.5 N in +5 N steps, which succeeded in <strong>8 of 10 tuning runs</strong>, after which insertion succeeded 10/10. The success predictor was right in 27 of 29 executions. AutoMate reports zero-shot transfer across 100 assemblies (<a href="https://arxiv.org/abs/2407.08028" target="_blank" rel="noopener">arXiv 2407.08028</a>). SRSA retrieves and fine-tunes skills, with about 10% higher success than baseline retrieval (<a href="https://arxiv.org/abs/2503.04538" target="_blank" rel="noopener">arXiv 2503.04538</a>). Refinery reports 91.51% mean sim success (<a href="https://arxiv.org/abs/2510.11019" target="_blank" rel="noopener">arXiv 2510.11019</a>).</p>
+<div class="seg"><span class="lab">Data</span><p>none for training; FORGE calibrated fixed-part poses kinesthetically and retrained perception on real data.</p></div>
+<div class="seg"><span class="lab">Safety</span><p>the force threshold and penalty are built into the policy, and the success head enables a safe stop or retry.</p></div>
+<div class="seg"><span class="lab">Strengths and weaknesses</span><p>these are the best-validated zero-shot insertion results. The weakness is that the snap-fit spring stiffness is <strong>randomized, not fitted</strong>, and the grasp slipped at higher thresholds (6/10).</p></div>
+<div class="seg"><span class="lab">Insertion relevance</span><p><strong>high, and FORGE is the single most transferable template for the detent</strong>.</p></div>
+</article>
+<article class="tech" id="t-history-conditioned-adaptation-rma-teacher-student-recurrent"><header><h4>History-conditioned adaptation (RMA<sup class="flag mem" title="From memory, not re-verified">†</sup>, teacher-student<sup class="flag mem" title="From memory, not re-verified">†</sup>, recurrent DR<sup class="flag mem" title="From memory, not re-verified">†</sup>)</h4><span class="rel high">Insertion: High</span></header>
+<div class="seg"><span class="lab">Idea</span><p>train in sim with privileged parameters, then learn to infer them online from state-action history. RMA (<a href="https://arxiv.org/abs/2107.04034" target="_blank" rel="noopener">arXiv 2107.04034</a>), its in-hand use by Qi et al. (<a href="https://arxiv.org/abs/2210.04887" target="_blank" rel="noopener">arXiv 2210.04887</a>), Lee et al.'s teacher-student (<a href="https://arxiv.org/abs/2010.11251" target="_blank" rel="noopener">arXiv 2010.11251</a>), and the LSTM-DR work of Peng et al. (<a href="https://arxiv.org/abs/1710.06537" target="_blank" rel="noopener">arXiv 1710.06537</a>) and Dactyl (<a href="https://arxiv.org/abs/1808.00177" target="_blank" rel="noopener">arXiv 1808.00177</a>) are the anchors.</p></div>
+<div class="seg"><span class="lab">Data</span><p>none for training; real data only informs the ranges.</p></div>
+<div class="seg"><span class="lab">Safety</span><p>same as DR.</p></div>
+<div class="seg"><span class="lab">Strengths and weaknesses</span><p>it fits <strong>episode-constant latents</strong> like mount stiffness and pose offset, which are observable within the first millimetres of contact through F/T and joint history. The researchers note the user's earlier "Track B" privileged-teacher-to-DAgger work already belongs to this family. The weakness is decisive for the detent: <strong>if sim has no detent, history conditioning cannot infer one.</strong></p></div>
+<div class="seg"><span class="lab">Insertion relevance</span><p>high.</p></div>
+</article>
+<article class="tech" id="t-proprioceptive-and-force-first-insertion-policies-2026"><header><h4>Proprioceptive and force-first insertion policies (2026)</h4><span class="rel high">Insertion: High</span></header>
+<div class="seg"><span class="lab">Idea</span><p>drop or demote vision for the contact phase. PACE pretrains visual and F/T encoders on proprioceptive prediction and reaches <strong>93.3% real success on 4 assembly tasks with a 2.7-point sim-to-real drop</strong> (<a href="https://arxiv.org/abs/2609.07534" target="_blank" rel="noopener">PACE</a>). Bronars, Park et al. train blind policies on joint history alone and reach <strong>73% zero-shot</strong> on peg insertion (<a href="https://arxiv.org/abs/2610.23849" target="_blank" rel="noopener">arXiv 2610.23849</a>). InsertAnything uses target pose plus fingertip force and reaches <strong>95.0% on 8 unseen real tasks</strong> down to 0.02 mm clearance (<a href="https://arxiv.org/abs/2609.24511" target="_blank" rel="noopener">arXiv 2609.24511</a>).</p></div>
+<div class="seg"><span class="lab">Data</span><p>none for training.</p></div>
+<div class="seg"><span class="lab">Safety</span><p>force-aware policies naturally search instead of jamming.</p></div>
+<div class="seg"><span class="lab">Strengths and weaknesses</span><p>they sidestep camera domain gaps, but they rely on a good pose prior.</p></div>
+<div class="seg"><span class="lab">Insertion relevance</span><p><strong>high</strong>. They are a direct answer to the D405 gap.</p></div>
+</article>
+<article class="tech" id="t-meta-rl-for-sim-to-real"><header><h4>Meta-RL for sim-to-real</h4><span class="rel high">Insertion: High</span></header>
+<div class="seg"><span class="lab">Idea</span><p>meta-train over a family of simulated tasks so a few real trials identify the task. Schoettler et al. 2020 adapted connector insertion with <strong>fewer than 20 real trials</strong> (<a href="https://arxiv.org/abs/2004.14404" target="_blank" rel="noopener">arXiv 2004.14404</a>). One note records this count as verified, while another marks the sample counts as not re-verified<sup class="flag snip" title="Snippet-only, or figures conflict between versions">‡</sup>. Arndt et al.<sup class="flag mem" title="From memory, not re-verified">†</sup> did puck hitting (<a href="https://arxiv.org/abs/1909.12906" target="_blank" rel="noopener">arXiv 1909.12906</a>).</p></div>
+<div class="seg"><span class="lab">Data</span><p>fewer than 20 real trials.</p></div>
+<div class="seg"><span class="lab">Safety</span><p>few trials limit exposure.</p></div>
+<div class="seg"><span class="lab">Strengths and weaknesses</span><p>it is insertion-proven but older, and PEARL-style training is fiddly.</p></div>
+<div class="seg"><span class="lab">Insertion relevance</span><p>high.</p></div>
+</article>
+</section>
+<section id="learning-on-the-robot-off-policy-rl-and-residuals-hold-the-r"><h2>Learning on the robot: off-policy RL and residuals hold the real insertion wins</h2>
+<h3 id="the-hil-serl-lineage-is-the-de-facto-on-robot-recipe">The HIL-SERL lineage is the de facto on-robot recipe</h3>
+<article class="tech" id="t-rlpd-serl-hil-serl"><header><h4>RLPD → SERL → HIL-SERL</h4></header>
+<div class="seg"><span class="lab">Idea</span><p>SAC with a high update-to-data ratio, 50/50 demo/online batches and critic LayerNorm (<a href="https://arxiv.org/abs/2302.02948" target="_blank" rel="noopener">RLPD</a>; RLPD's exact ensemble and UTD defaults were verified only via SERL's summary<sup class="flag snip" title="Snippet-only, or figures conflict between versions">‡</sup>). SERL adds a binary success classifier as the reward, forward-backward resets and an impedance controller (<a href="https://arxiv.org/html/2401.16013" target="_blank" rel="noopener">SERL</a>). HIL-SERL adds SpaceMouse interventions, a separate gripper DQN and an ImageNet-pretrained ResNet-10 on 128×128 images (<a href="https://arxiv.org/html/2410.21845" target="_blank" rel="noopener">HIL-SERL</a>).</p></div>
+<div class="seg"><span class="lab">Results</span><p>SERL got PCB insertion to 100/100 in about 20 min with 20 demos (<a href="https://arxiv.org/html/2401.16013" target="_blank" rel="noopener">SERL</a>). The paper's text says under 30 min, which conflicts slightly with its Table 2<sup class="flag snip" title="Snippet-only, or figures conflict between versions">‡</sup>. HIL-SERL results (<a href="https://arxiv.org/html/2410.21845" target="_blank" rel="noopener">HIL-SERL</a>):</p></div>
+<ul><li><strong>RAM insertion:</strong> 29%→100% in 1.5 h.</li><li><strong>USB grasp-insertion:</strong> 26%→100% in 2.5 h, with cycle time 13.4→6.7 s.</li><li><strong>Average over tasks:</strong> 49.7%→100%.</li></ul>
+<p>The Science Robotics venue for HIL-SERL was not confirmed from a primary page<sup class="flag snip" title="Snippet-only, or figures conflict between versions">‡</sup>.</p>
+<div class="seg"><span class="lab">Data</span><p>20–30 demos, about 200 positive and 1,000 negative classifier images (about 5 minutes), and 20 min–2.5 h online (6 h for the timing belt).</p></div>
+<div class="seg"><span class="lab">Safety</span><p>tracking-error clipping at 1 kHz bounds the spring force <strong>without an F/T sensor</strong>, and humans take over through the SpaceMouse.</p></div>
+<div class="seg"><span class="lab">Strengths</span><p>the only lineage with <strong>100% on USB, RAM, SSD and PCB insertion</strong>.</p></div>
+<div class="seg"><span class="lab">Weaknesses</span><p>reward and resets remain open problems. The HIL-SERL ablations on RAM insertion are sobering (<a href="https://arxiv.org/html/2410.21845v3" target="_blank" rel="noopener">HIL-SERL</a>):</p></div>
+<ul><li>RL from scratch: 0%.</li><li>Demos without interventions: 48%.</li><li>HG-DAgger: 29%.</li><li>Its own <strong>residual RL baseline: 0%</strong>.</li></ul>
+<p>HIL-SERL also pre-grasps the part, the same simplification this repo makes.</p>
+<div class="seg"><span class="lab">Insertion relevance</span><p>high. It is the closest published analogue to a pre-held USB plug.</p></div>
+</article>
+<article class="tech" id="t-conrft"><header><h4>ConRFT</h4><span class="rel medhigh">Insertion: Med–High</span></header>
+<div class="seg"><span class="lab">Idea</span><p>fine-tune an Octo VLA's consistency-policy head. The offline stage uses Cal-QL plus BC. The online stage keeps BC and adds interventions to the demo buffer.</p></div>
+<div class="seg"><span class="lab">Results</span><p><strong>96.3% across 8 real tasks in 45–90 min</strong>, with Insert Wheel at 80% after 60 min (<a href="https://arxiv.org/html/2502.05450v2" target="_blank" rel="noopener">ConRFT</a>; <a href="https://www.roboticsproceedings.org/rss21/p019.html" target="_blank" rel="noopener">RSS 2025</a>).</p></div>
+<div class="seg"><span class="lab">Data</span><p>20–30 demos.</p></div>
+<div class="seg"><span class="lab">Safety</span><p>humans take over on collisions or excessive force, and the BC loss keeps the policy near the demos.</p></div>
+<div class="seg"><span class="lab">Weakness</span><p>only the action head adapts, with the vision encoder frozen.</p></div>
+<div class="seg"><span class="lab">Insertion relevance</span><p>medium-high. Its frozen-encoder weakness matches the D405 problem.</p></div>
+</article>
+<article class="tech" id="t-share-rl"><header><h4>SHaRe-RL</h4><span class="rel high">Insertion: High</span></header>
+<div class="seg"><span class="lab">Idea</span><p>HIL-SERL plus manipulation primitives and <strong>per-axis adaptive force limits</strong>. The commanded wrench is scaled by α(F), with limits of 7 N / 2 N·m in free space shrinking to 2 N / 0.4 N·m in contact.</p></div>
+<div class="seg"><span class="lab">Results</span><p>on an industrial Harting Han-Modular connector with <strong>0.2–0.4 mm tolerance and a snap-in stage</strong>, it reached <strong>95% at 5.4 s</strong> cycle time, against a 100% / 6.5 s human expert (<a href="https://arxiv.org/html/2509.13949v1" target="_blank" rel="noopener">SHaRe-RL</a>). The ablations were: no interventions 45%, no demos 35%, no vision 10%, and PPO 5%. A static hard limit cut teleop success from 100% to 78%.</p></div>
+<div class="seg"><span class="lab">Data</span><p>20 demos and about 3 h on one RTX 3060 Ti.</p></div>
+<div class="seg"><span class="lab">Safety</span><p>the authors claim provably bounded contact force.</p></div>
+<div class="seg"><span class="lab">Insertion relevance</span><p><strong>high</strong>. It is the only on-robot RL result found for a connector with a snap-in stage.</p></div>
+</article>
+<article class="tech" id="t-offline-to-online-rl-awac-iql-cal-ql-wsrl"><header><h4>Offline-to-online RL (AWAC, IQL, Cal-QL, WSRL)</h4><span class="rel high">Insertion: High</span></header>
+<div class="seg"><span class="lab">Idea</span><p>pre-train the critic and actor on logged data, then fine-tune online without the early "unlearning" dip. AWAC uses advantage-weighted updates (<a href="https://arxiv.org/abs/2006.09359" target="_blank" rel="noopener">arXiv 2006.09359</a>). IQL uses expectile value regression (<a href="https://arxiv.org/abs/2110.06169" target="_blank" rel="noopener">arXiv 2110.06169</a>). Cal-QL calibrates Q-values between the behaviour policy's value and the learned policy's value, and was best on 9 of 11 benchmarks (<a href="https://arxiv.org/abs/2303.05479" target="_blank" rel="noopener">arXiv 2303.05479</a>). WSRL initialises from Cal-QL, runs about 5k warm-up steps with the frozen policy, then <strong>discards the offline data</strong> (<a href="https://arxiv.org/html/2412.07762" target="_blank" rel="noopener">WSRL</a>).</p></div>
+<div class="seg"><span class="lab">Result</span><p>on a real Franka peg insertion, WSRL went from 13/20 to <strong>20/20 in 18 min</strong>. SERL given the same offline data scored <strong>0/20 after 50 min</strong>, stalling in out-of-distribution states.</p></div>
+<div class="seg"><span class="lab">Data</span><p>offline transitions plus a short online phase.</p></div>
+<div class="seg"><span class="lab">Safety</span><p>warm-up rollouts come from the known policy.</p></div>
+<div class="seg"><span class="lab">Strengths and weaknesses</span><p>it is fast. It also delivers an important warning for sim-trained policies: <strong>mismatched offline data in the replay buffer can sink learning.</strong></p></div>
+<div class="seg"><span class="lab">Insertion relevance</span><p>high. Real-world wall-clock times for AWAC and IQL were not extracted.</p></div>
+</article>
+<article class="tech" id="t-real-world-ppo-inside-denoising-rl-100"><header><h4>Real-world PPO inside denoising (RL-100)</h4><span class="rel med">Insertion: Medium</span></header>
+<div class="seg"><span class="lab">Idea</span><p>a clipped PPO objective in the diffusion denoising process, followed by consistency distillation to a one-step controller.</p></div>
+<div class="seg"><span class="lab">Results</span><p><strong>900/900 real successes</strong> and a roughly 7 h mall deployment (<a href="https://arxiv.org/abs/2510.14830v3" target="_blank" rel="noopener">arXiv 2510.14830v3</a>; <a href="https://arxiv.org/pdf/2510.14830v4" target="_blank" rel="noopener">v4 PDF</a>). The task count is 7 in v1–v3 and 8 in v4<sup class="flag snip" title="Snippet-only, or figures conflict between versions">‡</sup>, and the insertion tasks were not extracted.</p></div>
+<div class="seg"><span class="lab">Data</span><p>demos plus real rollouts, with hours not extracted.</p></div>
+<div class="seg"><span class="lab">Insertion relevance</span><p>medium. It requires a diffusion base, which this project doesn't have.</p></div>
+</article>
+<article class="tech" id="t-daydreamer"><header><h4>DayDreamer</h4><span class="rel low">Insertion: Low</span></header>
+<p>It learns a Dreamer world model online on physical robots, for example a quadruped walking in about 1 h (<a href="https://arxiv.org/abs/2206.14176" target="_blank" rel="noopener">arXiv 2206.14176</a>). No F/T-aware insertion variant was found.</p>
+<div class="seg"><span class="lab">Insertion relevance</span><p>low.</p></div>
+</article>
+<h3 id="bounded-residuals-on-a-frozen-base-are-the-strongest-precise">Bounded residuals on a frozen base are the strongest precise-insertion pattern</h3>
+<article class="tech" id="t-residual-on-a-hand-designed-controller"><header><h4>Residual on a hand-designed controller</h4></header>
+<div class="seg"><span class="lab">Idea</span><p>a = a_base + a_res, where a conventional controller handles what it can and RL learns the rest. Johannink et al. demonstrated this on real block assembly (<a href="https://arxiv.org/abs/1812.03201" target="_blank" rel="noopener">arXiv 1812.03201</a>); its venue and numbers are unverified<sup class="flag snip" title="Snippet-only, or figures conflict between versions">‡</sup>. Silver et al. improved MPC or hand-designed policies in MuJoCo (<a href="https://arxiv.org/abs/1812.06298" target="_blank" rel="noopener">arXiv 1812.06298</a>). Schoettler et al. 2019 put a residual on a <strong>P-controller</strong> for USB, D-Sub and Model-E connectors (<a href="https://arxiv.org/html/1906.05841" target="_blank" rel="noopener">HTML</a>); its venue and training time are unverified<sup class="flag snip" title="Snippet-only, or figures conflict between versions">‡</sup>. With a perfect goal / a ±1 mm noisy goal:</p></div>
+<ul><li><strong>Residual RL:</strong> D-Sub 100% / 64%, Model-E 100% / 76%.</li><li><strong>P-controller alone:</strong> D-Sub 100% / 44%, Model-E 52% / 24%.</li><li><strong>Pure RL:</strong> at most 16%.</li></ul>
+<div class="seg"><span class="lab">Data</span><p>real online RL.</p></div>
+<div class="seg"><span class="lab">Safety</span><p>the base keeps behaviour sane.</p></div>
+<div class="seg"><span class="lab">Strengths and weaknesses</span><p>it wins exactly where goal estimates are noisy, but performance still falls off with pose error.</p></div>
+<div class="seg"><span class="lab">Insertion relevance</span><p><strong>high</strong>. A scripted program as the base is validated by this result.</p></div>
+</article>
+<article class="tech" id="t-residual-on-bc-or-diffusion-bases"><header><h4>Residual on BC or diffusion bases</h4><span class="rel med">Insertion: Medium</span></header>
+<p>ResiP put a PPO residual on a frozen diffusion policy and reached <strong>0.2 mm peg-in-hole at 5%→99% in sim</strong>. Its real one_leg result (50–60%) came from distillation, not on-robot RL (<a href="https://residual-assembly.github.io" target="_blank" rel="noopener">project</a>; <a href="https://arxiv.org/abs/2407.16677" target="_blank" rel="noopener">arXiv 2407.16677</a>). Policy Decorator adds bounded residuals and a progressive exploration schedule, in sim only. It warns that fine-tuning the base with a fresh critic causes unlearning (<a href="https://policydecorator.github.io" target="_blank" rel="noopener">project</a>; <a href="https://arxiv.org/abs/2412.13630" target="_blank" rel="noopener">arXiv 2412.13630</a>). ResFiT uses a single-step TD3 residual on a chunked BC policy. On a real 29-DoF humanoid it went from <strong>about 14–23% to about 64% in 15–76 min</strong>, and in sim off-policy needed 200k steps versus 40M for PPO, a <strong>200× gap</strong> (<a href="https://arxiv.org/html/2509.19301v2" target="_blank" rel="noopener">ResFiT</a>; <a href="https://residual-offpolicy-rl.github.io" target="_blank" rel="noopener">project</a>).</p>
+<div class="seg"><span class="lab">Insertion relevance</span><p>medium. The transferable lesson is to use an off-policy residual, not PPO, for real-world steps.</p></div>
+</article>
+<article class="tech" id="t-sim-trained-base-plus-real-world-residual"><header><h4>Sim-trained base plus real-world residual</h4><span class="rel high">Insertion: High</span></header>
+<p>SPARR keeps a sim policy on low-dimensional state as the base and learns a <strong>real-world residual on vision with sparse reward</strong>. It reports "near-perfect" two-part assembly, <strong>+38.4% success and −29.7% cycle time</strong> versus zero-shot sim-to-real (<a href="https://arxiv.org/abs/2602.23253" target="_blank" rel="noopener">arXiv 2602.23253</a>; <a href="https://arxiv.org/pdf/2602.23253" target="_blank" rel="noopener">PDF</a>). A snippet notes round-peg insertion reached only 80% because the hole is hard to see<sup class="flag snip" title="Snippet-only, or figures conflict between versions">‡</sup>, and SPARR's RL algorithm and real-data budget were not visible. TRANSIC<sup class="flag mem" title="From memory, not re-verified">†</sup> learns a residual from human corrections on a sim policy for furniture assembly (<a href="https://arxiv.org/abs/2405.10315" target="_blank" rel="noopener">arXiv 2405.10315</a>). Online Admittance Residual Learning<sup class="flag mem" title="From memory, not re-verified">†</sup> learns admittance residuals on the real robot (<a href="https://arxiv.org/abs/2310.10509" target="_blank" rel="noopener">arXiv 2310.10509</a>). Dynamic Compliance Tuning adjusts admittance gains online and is trained only in sim (<a href="https://arxiv.org/html/2311.07499v3" target="_blank" rel="noopener">arXiv 2311.07499</a>). Marougkas et al. deploy a sim-trained model-based-plus-residual policy zero-shot for sub-millimetre insertion (<a href="https://arxiv.org/html/2505.11858" target="_blank" rel="noopener">arXiv 2505.11858</a>).</p>
+<div class="seg"><span class="lab">Safety</span><p>the residual magnitude is bounded and the base stays competent.</p></div>
+<div class="seg"><span class="lab">Insertion relevance</span><p><strong>highest of any family</strong>. SPARR's asymmetric design is the user's architecture with the residual trained on the real robot.</p></div>
+</article>
+<article class="tech" id="t-residual-on-vlas-pld-and-successors"><header><h4>Residual on VLAs (PLD and successors)</h4><span class="rel high">Insertion: High</span></header>
+<p>PLD freezes a VLA and trains a Gaussian residual off-policy on SERL. Its critic is initialised by <strong>Cal-QL on about 50 base successes</strong>, the residual is bounded to ±ξ (0.1–0.5), and "base-policy probing" hands over mid-episode. PLD then distills back by SFT (<a href="https://arxiv.org/html/2511.00091v1" target="_blank" rel="noopener">PLD</a>; <a href="https://proceedings.iclr.cc/paper_files/paper/2026/hash/163a875ab0c2631ed30b7435c4c9b8f1-Abstract-Conference.html" target="_blank" rel="noopener">ICLR 2026</a>; <a href="https://rpl.cs.utexas.edu/publications/2026/04/01/xiao-iclr26-pld/" target="_blank" rel="noopener">UT RPL</a>). On real hardware, Franka peg insertion was <strong>30/30 for all methods</strong>, and GPU-into-motherboard insertion on a YAM bimanual took up to 8 h of RL per subtask. The abstract's "over 50% gain on SimplerEnv" exceeds the Table 2 average of about +24.9 points<sup class="flag snip" title="Snippet-only, or figures conflict between versions">‡</sup>, and the NVIDIA affiliation is inferred<sup class="flag snip" title="Snippet-only, or figures conflict between versions">‡</sup>. HiL-ResRL reports <strong>&gt;95% real success after about 1.5 h</strong>. Its full text finds that <strong>without force feedback the residual stalls or over-forces during insertion</strong> (<a href="https://arxiv.org/abs/2606.22860" target="_blank" rel="noopener">arXiv 2606.22860</a>; <a href="https://arxiv.org/html/2606.22860" target="_blank" rel="noopener">HTML</a>). ForceRFT refines a SmolVLA prior's pose commands from <strong>wrist wrench and its rate</strong>, censors TD bootstrapping at intervention boundaries, and shows wrist feedback helps <strong>plug insertion</strong>, though the abstract gives no numbers (<a href="https://arxiv.org/abs/2609.22840" target="_blank" rel="noopener">arXiv 2609.22840</a>). TORL-VLA adds an intervention-censored critic on a wrench-aware VLA, but has no insertion task (<a href="https://arxiv.org/abs/2606.09337" target="_blank" rel="noopener">arXiv 2606.09337</a>). FIND uses a VLM to pick practice tasks and judge success, going from <strong>55%→71.9%</strong> over 8 tasks in 6 h (<a href="https://arxiv.org/abs/2609.32069" target="_blank" rel="noopener">arXiv 2609.32069</a>). An object-centric residual trained <strong>only in sim with pose noise and dropout</strong> went from 42%→76% zero-shot (<a href="https://arxiv.org/abs/2606.18953" target="_blank" rel="noopener">arXiv 2606.18953</a>). Four further 2026 titles were seen but not read<sup class="flag snip" title="Snippet-only, or figures conflict between versions">‡</sup> (<a href="https://arxiv.org/pdf/2602.10539" target="_blank" rel="noopener">2602.10539</a>; <a href="https://arxiv.org/pdf/2605.19919" target="_blank" rel="noopener">2605.19919</a>; <a href="https://arxiv.org/pdf/2611.02777" target="_blank" rel="noopener">2611.02777</a>; <a href="https://arxiv.org/pdf/2608.23831" target="_blank" rel="noopener">2608.23831</a>).</p>
+<div class="seg"><span class="lab">Insertion relevance</span><p>high. The force-feedback findings in HiL-ResRL and ForceRFT bear directly on an image-only residual.</p></div>
+</article>
+</section>
+<section id="generative-and-vla-post-training-lives-mostly-in-simulation"><h2>Generative and VLA post-training lives mostly in simulation</h2>
+<article class="tech" id="t-policy-gradient-through-denoising"><header><h4>Policy gradient through denoising</h4><span class="rel lowmed">Insertion: Low–Med</span></header>
+<div class="seg"><span class="lab">Idea</span><p>make diffusion or flow likelihoods tractable so PPO-style updates work. DPPO treats denoising as an inner MDP and reached <strong>57→97% on FurnitureBench One-leg</strong>, with <strong>16/20 zero-shot real</strong> transfer. Its Gaussian-MLP baseline "consistently causes hardware error" (<a href="https://arxiv.org/html/2409.00588v3" target="_blank" rel="noopener">DPPO</a>; <a href="https://proceedings.iclr.cc/paper_files/paper/2025/file/c0749c39aaff9e9e4c91f7118bf21b1e-Paper-Conference.pdf" target="_blank" rel="noopener">ICLR 2025</a>). ReinFlow injects learnable noise into flows (<a href="https://arxiv.org/html/2505.22094v7" target="_blank" rel="noopener">arXiv 2505.22094</a>). Its wall-time saving against DPPO is 82.63% in v7 versus 62.82% in v5<sup class="flag snip" title="Snippet-only, or figures conflict between versions">‡</sup>. FPO (<a href="https://arxiv.org/html/2507.21053v1" target="_blank" rel="noopener">arXiv 2507.21053</a>) and FPO++ (<a href="https://arxiv.org/html/2602.02481v1" target="_blank" rel="noopener">arXiv 2602.02481</a>) are flow policy gradients, and πRL does the same for π0/π0.5 (<a href="https://arxiv.org/html/2510.25889v3" target="_blank" rel="noopener">arXiv 2510.25889</a>). Diffusion-QL<sup class="flag mem" title="From memory, not re-verified">†</sup> is the offline Q-gradient variant (<a href="https://arxiv.org/abs/2208.06193" target="_blank" rel="noopener">arXiv 2208.06193</a>).</p></div>
+<div class="seg"><span class="lab">Data</span><p>none from the real robot.</p></div>
+<div class="seg"><span class="lab">Safety</span><p>structured diffusion exploration produced more natural real behaviour than Gaussian RL.</p></div>
+<div class="seg"><span class="lab">Weakness</span><p>these methods are on-policy and need massive parallel sim.</p></div>
+<div class="seg"><span class="lab">Insertion relevance</span><p>low-medium. The project's base is a scripted program, not a diffusion policy.</p></div>
+</article>
+<article class="tech" id="t-steering-frozen-generative-policies"><header><h4>Steering frozen generative policies</h4><span class="rel low">Insertion: Low</span></header>
+<div class="seg"><span class="lab">Idea</span><p>improve without touching weights, either by reranking samples with a critic or by doing RL in the noise space. DSRL runs SAC over a frozen policy's input noise. On a real Franka it went <strong>2/10→9/10 in about 40 episodes</strong>, and π0 "turn on toaster" went 5/20→18/20 (<a href="https://arxiv.org/html/2506.15799v2" target="_blank" rel="noopener">DSRL</a>; <a href="https://proceedings.mlr.press/v305/wagenmaker25a.html" target="_blank" rel="noopener">CoRL</a>). One note treats DSRL's π0 real results as not re-verified<sup class="flag mem" title="From memory, not re-verified">†</sup>. V-GPS reranks with an offline value and reports <strong>+82% on real tasks</strong> (<a href="https://arxiv.org/html/2410.13816v1" target="_blank" rel="noopener">arXiv 2410.13816</a>). IDQL<sup class="flag mem" title="From memory, not re-verified">†</sup> is the offline-RL form (<a href="https://arxiv.org/abs/2304.10573" target="_blank" rel="noopener">arXiv 2304.10573</a>). PA-RL took OpenVLA from <strong>40%→70% in 40 min</strong> (<a href="https://arxiv.org/html/2412.06685v1" target="_blank" rel="noopener">arXiv 2412.06685</a>). GR-RL steers a flow head to 83.3% shoe-lacing (<a href="https://arxiv.org/abs/2512.01801" target="_blank" rel="noopener">arXiv 2512.01801</a>). PoCo composes diffusion models with costs at inference (<a href="https://arxiv.org/abs/2402.02511" target="_blank" rel="noopener">arXiv 2402.02511</a>).</p></div>
+<div class="seg"><span class="lab">Safety</span><p>exploration stays on the base's action manifold.</p></div>
+<div class="seg"><span class="lab">Weakness</span><p>the base's capability is the ceiling, and these methods <strong>cannot produce actions the base never produces</strong>, such as a new search pattern.</p></div>
+<div class="seg"><span class="lab">Insertion relevance</span><p>low.</p></div>
+</article>
+<article class="tech" id="t-online-rl-for-vlas-in-sim"><header><h4>Online RL for VLAs in sim</h4><span class="rel low">Insertion: Low</span></header>
+<p>VLA-RL (<a href="https://arxiv.org/html/2505.18719v1" target="_blank" rel="noopener">arXiv 2505.18719</a>), SimpleVLA-RL (<a href="https://arxiv.org/abs/2509.09674" target="_blank" rel="noopener">arXiv 2509.09674</a>), RL4VLA, which finds PPO beats DPO and GRPO (<a href="https://arxiv.org/html/2505.19789v4" target="_blank" rel="noopener">arXiv 2505.19789</a>), RIPT-VLA (<a href="https://ariostgx.github.io/ript_vla" target="_blank" rel="noopener">project</a>) and RLinf-VLA (<a href="https://arxiv.org/html/2510.06710v1" target="_blank" rel="noopener">arXiv 2510.06710</a>) all push LIBERO to about 97–99%. SimpleVLA-RL reports 120% relative real improvement via sim-to-real; third-party RoboTwin figures are unverified<sup class="flag snip" title="Snippet-only, or figures conflict between versions">‡</sup>. FLaRe is the PPO-on-foundation-policy reference with real results (<a href="https://robot-flare.github.io" target="_blank" rel="noopener">project</a>).</p>
+<div class="seg"><span class="lab">Insertion relevance</span><p>low. <strong>Tight-tolerance insertion with F/T is absent from these benchmarks.</strong></p></div>
+</article>
+<article class="tech" id="t-advantage-conditioned-and-reward-weighted-updates"><header><h4>Advantage-conditioned and reward-weighted updates</h4><span class="rel low">Insertion: Low</span></header>
+<p>π*0.6/RECAP trains a distributional value function, binarises advantages at the 30th percentile, feeds them to the flow VLA as text, and forces human corrections to positive advantage. It more than doubled throughput on espresso, laundry and box assembly, with PPO struggling as a baseline (<a href="https://arxiv.org/html/2511.14759v2" target="_blank" rel="noopener">arXiv 2511.14759</a>; <a href="https://pi.website/blog/pistar06" target="_blank" rel="noopener">PI blog</a>; <a href="https://www.roboticsproceedings.org/rss22/p087.html" target="_blank" rel="noopener">RSS 2026</a>). Each iteration used 300–960 real trajectories. A 2026 dissection favours TD advantages with continuous weighting (<a href="https://arxiv.org/abs/2609.28161v1" target="_blank" rel="noopener">arXiv 2609.28161</a>). ACoB reaches 98.3% on high-precision chemistry tasks (<a href="https://arxiv.org/abs/2609.04355" target="_blank" rel="noopener">arXiv 2609.04355</a>). ReinboT (<a href="https://arxiv.org/abs/2505.07395" target="_blank" rel="noopener">arXiv 2505.07395</a>) and GRAPE round out the family; GRAPE's collision reduction is 44.31% or 37.44% depending on version<sup class="flag snip" title="Snippet-only, or figures conflict between versions">‡</sup> (<a href="https://arxiv.org/abs/2411.19309v2" target="_blank" rel="noopener">arXiv 2411.19309</a>).</p>
+<div class="seg"><span class="lab">Insertion relevance</span><p>low. Episode-level advantages are too coarse for corrections over about 100 ms of contact.</p></div>
+</article>
+<article class="tech" id="t-rl-to-sft-distillation"><header><h4>RL-to-SFT distillation</h4><span class="rel med">Insertion: Medium</span></header>
+<p>RLDG trains HIL-SERL-style specialists and fine-tunes OpenVLA/Octo on their rollouts. It reports <strong>up to 40% higher success than human demos on connector insertion</strong>, though the numbers vary by version (30%, 30–50%)<sup class="flag snip" title="Snippet-only, or figures conflict between versions">‡</sup> (<a href="https://arxiv.org/abs/2412.09858v1" target="_blank" rel="noopener">arXiv 2412.09858</a>; <a href="https://roboticsproceedings.org/rss21/p028.html" target="_blank" rel="noopener">RSS</a>; <a href="https://huggingface.co/charlesxu0124/RLDG" target="_blank" rel="noopener">checkpoints</a>). The other members are iRe-VLA (<a href="https://arxiv.org/abs/2501.16664v1" target="_blank" rel="noopener">arXiv 2501.16664</a>), ConCent for one-demo real-to-sim-to-real pick-and-insert (<a href="https://arxiv.org/pdf/2606.30268" target="_blank" rel="noopener">arXiv 2606.30268</a>), TacCoRL for tactile test-tube insertion (<a href="https://arxiv.org/pdf/2606.11743" target="_blank" rel="noopener">arXiv 2606.11743</a>) and RL-Co<sup class="flag snip" title="Snippet-only, or figures conflict between versions">‡</sup> (<a href="https://arxiv.org/html/2602.12628v4" target="_blank" rel="noopener">arXiv 2602.12628</a>).</p>
+<div class="seg"><span class="lab">Insertion relevance</span><p>medium, and only if a generalist policy is the end product.</p></div>
+</article>
+<article class="tech" id="t-world-model-rl"><header><h4>World-model RL</h4><span class="rel low">Insertion: Low</span></header>
+<p>WMPO (<a href="https://arxiv.org/abs/2511.09515" target="_blank" rel="noopener">arXiv 2511.09515</a>), VLA-RFT (<a href="https://arxiv.org/abs/2510.00406v1" target="_blank" rel="noopener">arXiv 2510.00406</a>), WoVR (<a href="https://arxiv.org/abs/2602.13977" target="_blank" rel="noopener">arXiv 2602.13977</a>), World-Env (<a href="https://arxiv.org/abs/2509.24948" target="_blank" rel="noopener">arXiv 2509.24948</a>), World-VLA-Loop (<a href="https://arxiv.org/html/2602.06508.pdf" target="_blank" rel="noopener">arXiv 2602.06508</a>) and RAW-Dream (<a href="https://arxiv.org/abs/2605.12334" target="_blank" rel="noopener">arXiv 2605.12334</a>) do RL inside video models. Ctrl-World's authors state that it <strong>can fail on tasks involving precise interactions</strong> (<a href="https://arxiv.org/abs/2510.10125v1" target="_blank" rel="noopener">arXiv 2510.10125</a>). DreamGen generates training videos (<a href="https://arxiv.org/abs/2505.12705" target="_blank" rel="noopener">arXiv 2505.12705</a>), and WorldGym evaluates policies inside a world model (<a href="https://arxiv.org/abs/2506.00613v2" target="_blank" rel="noopener">arXiv 2506.00613</a>). <strong>None predicts wrist F/T.</strong> Real-robot results were not confirmed, and the DRILL slide claim is unverified<sup class="flag snip" title="Snippet-only, or figures conflict between versions">‡</sup>.</p>
+<div class="seg"><span class="lab">Insertion relevance</span><p>low. A physics sim with an F/T sensor is the better "world model" for seating.</p></div>
+</article>
+</section>
+<section id="rewards-interventions-resets-and-evaluation-decide-whether-r"><h2>Rewards, interventions, resets and evaluation decide whether real RL works</h2>
+<article class="tech" id="t-reward"><header><h4>Reward</h4></header>
+<p>HIL-SERL's binary classifier needs about <strong>200 positives and 1,000 negatives in about 5 minutes</strong>, plus patches for false positives, and reaches over 95% accuracy (<a href="https://arxiv.org/html/2410.21845v3" target="_blank" rel="noopener">HIL-SERL</a>). VLM progress critics are improving. VLAC took 4 real tasks from about 30% to about 90% within 200 episodes (<a href="https://arxiv.org/abs/2509.15937v1" target="_blank" rel="noopener">arXiv 2509.15937</a>). RoboReward-8B beat Gemini Robotics-ER 1.5 as a reward source but <strong>did not match human rewards</strong> (<a href="https://arxiv.org/abs/2601.00675" target="_blank" rel="noopener">arXiv 2601.00675</a>). GVL<sup class="flag mem" title="From memory, not re-verified">†</sup>, VIP<sup class="flag mem" title="From memory, not re-verified">†</sup>, LIV<sup class="flag mem" title="From memory, not re-verified">†</sup>, RoboCLIP<sup class="flag mem" title="From memory, not re-verified">†</sup>, ReWiND<sup class="flag mem" title="From memory, not re-verified">†</sup> and RoboFuME<sup class="flag mem" title="From memory, not re-verified">†</sup> are older or unverified (<a href="https://arxiv.org/abs/2411.04549" target="_blank" rel="noopener">GVL</a>; <a href="https://arxiv.org/abs/2210.00030" target="_blank" rel="noopener">VIP</a>; <a href="https://arxiv.org/abs/2306.00958" target="_blank" rel="noopener">LIV</a>; <a href="https://arxiv.org/abs/2310.07899" target="_blank" rel="noopener">RoboCLIP</a>; <a href="https://arxiv.org/abs/2505.10911" target="_blank" rel="noopener">ReWiND</a>; <a href="https://arxiv.org/abs/2310.15145" target="_blank" rel="noopener">RoboFuME</a>). F/T-based success detection exists: a self-labelling k-NN verifier (<a href="https://arxiv.org/abs/2508.02153" target="_blank" rel="noopener">arXiv 2508.02153</a>) and F/T peak signatures (<a href="https://arxiv.org/abs/2609.14133" target="_blank" rel="noopener">arXiv 2609.14133</a>)<sup class="flag snip" title="Snippet-only, or figures conflict between versions">‡</sup>. However, <strong>no benchmark compares F/T and vision rewards on the same insertion</strong>. For USB-C, the notes recommend gating success on a combination of three checks: an image classifier, forward-kinematics depth, and a seating-force signature or retention pull. The last millimetres and the latch click are barely visible to a camera, and a plug hovering at the receptacle mouth is the classic classifier exploit.</p>
+</article>
+<article class="tech" id="t-humans-in-the-loop"><header><h4>Humans in the loop</h4></header>
+<p>HIL-SERL puts intervention transitions in both the demo and RL buffers (<a href="https://arxiv.org/html/2410.21845v3" target="_blank" rel="noopener">HIL-SERL</a>). RLIF<sup class="flag mem" title="From memory, not re-verified">†</sup> uses the intervention event as a negative reward (<a href="https://arxiv.org/abs/2311.12996" target="_blank" rel="noopener">arXiv 2311.12996</a>). HG-DAgger<sup class="flag mem" title="From memory, not re-verified">†</sup> (<a href="https://arxiv.org/abs/1810.02890" target="_blank" rel="noopener">arXiv 1810.02890</a>) and Sirius<sup class="flag mem" title="From memory, not re-verified">†</sup> (<a href="https://arxiv.org/abs/2211.08416" target="_blank" rel="noopener">arXiv 2211.08416</a>) are imitation-side baselines, and HG-DAgger improved little on contact-rich tasks in ConRFT (<a href="https://arxiv.org/abs/2502.05450v2" target="_blank" rel="noopener">ConRFT</a>). Preference RL with PEBBLE<sup class="flag mem" title="From memory, not re-verified">†</sup> (<a href="https://arxiv.org/abs/2106.05091" target="_blank" rel="noopener">arXiv 2106.05091</a>) and SURF<sup class="flag mem" title="From memory, not re-verified">†</sup> (<a href="https://arxiv.org/abs/2203.10050" target="_blank" rel="noopener">arXiv 2203.10050</a>) adds labelling cost with little gain when success is well defined. A SpaceMouse operator can't feel the plug, so the notes infer that interventions help most with alignment and recovery, not with final seating.</p>
+</article>
+<article class="tech" id="t-resets"><header><h4>Resets</h4></header>
+<p>Options are forward-backward agents (SERL), Leave No Trace<sup class="flag mem" title="From memory, not re-verified">†</sup> (<a href="https://arxiv.org/abs/1711.06782" target="_blank" rel="noopener">arXiv 1711.06782</a>), MEDAL<sup class="flag mem" title="From memory, not re-verified">†</sup> (<a href="https://arxiv.org/abs/2205.05212" target="_blank" rel="noopener">arXiv 2205.05212</a>) and MEDAL++ on a real Franka (<a href="https://arxiv.org/abs/2303.01488" target="_blank" rel="noopener">arXiv 2303.01488</a>). For insertion, a <strong>scripted F/T-gated pull-out plus a randomized re-approach</strong> is the pragmatic reset, with the wrist-weight check detecting a dropped plug.</p>
+</article>
+<article class="tech" id="t-evaluation-and-co-training"><header><h4>Evaluation and co-training</h4></header>
+<p>STEP gives sequential tests that minimise trials when comparing policies (<a href="https://arxiv.org/abs/2503.10966" target="_blank" rel="noopener">arXiv 2503.10966</a>). N-SCORE extends this to continuous scores<sup class="flag snip" title="Snippet-only, or figures conflict between versions">‡</sup> (<a href="https://arxiv.org/abs/2603.13616" target="_blank" rel="noopener">arXiv 2603.13616</a>). SIMPLER shows matched sims correlate with real performance (<a href="https://arxiv.org/abs/2405.05941" target="_blank" rel="noopener">arXiv 2405.05941</a>). PolaRiS uses <strong>20 real rollouts per policy</strong> as ground truth<sup class="flag snip" title="Snippet-only, or figures conflict between versions">‡</sup> (<a href="https://arxiv.org/abs/2512.16881" target="_blank" rel="noopener">arXiv 2512.16881</a>). A 2026 survey warns that sim rollouts add nothing when sim-real correlation is low<sup class="flag snip" title="Snippet-only, or figures conflict between versions">‡</sup> (<a href="https://arxiv.org/abs/2611.22291" target="_blank" rel="noopener">arXiv 2611.22291</a>). For mixing data, RLPD's 50/50 batches, Di-Castro's separate sim and real buffers<sup class="flag snip" title="Snippet-only, or figures conflict between versions">‡</sup> (<a href="https://arxiv.org/abs/2110.00445" target="_blank" rel="noopener">arXiv 2110.00445</a>) and SimLauncher's limited real rollouts against critic over-exploitation<sup class="flag snip" title="Snippet-only, or figures conflict between versions">‡</sup> (<a href="https://arxiv.org/abs/2507.04452" target="_blank" rel="noopener">arXiv 2507.04452</a>) are the patterns. WSRL's 0/20 result for SERL-with-offline-data is the cautionary counterpoint (<a href="https://arxiv.org/html/2412.07762" target="_blank" rel="noopener">WSRL</a>).</p>
+</article>
+</section>
+<section id="the-shared-math" class="math">
+<h2>The shared math: one template, many knobs</h2>
+<p>Almost every method on this page is a variation of two ideas. The first is <strong>policy improvement anchored to a reference</strong>. A policy is moved toward actions with positive advantage, while a term holds it close to something trusted: the previous policy, the demos, a frozen base, or the logged data. The second is <strong>bilevel sim calibration</strong>. Simulator parameters are fitted so that sim trajectories match real ones, and the policy is then trained to maximize return under the fitted distribution. The equations below are written in one notation so the shared terms line up. Each one has a table that says what each term controls.</p>
+<p class="notation"><strong>Notation.</strong> The symbols are:</p>
+<ul class="notation">
+<li><strong>States and actions:</strong> \(s\) state, \(o\) observation, \(a\) action, \(r\) reward, \(\gamma\) discount.</li>
+<li><strong>Policy and values:</strong> \(\pi\) policy, \(Q, V\) values, \(A = Q - V\) advantage.</li>
+<li><strong>Data:</strong> \(\mathcal{D}\) offline or demo data, \(\mathcal{B}\) replay buffer.</li>
+<li><strong>References:</strong> \(\pi_{\text{ref}}\) a reference policy (old, demo or base), \(\xi\) simulator physics parameters.</li>
+</ul>
+<p>Each equation also has a "Used in" line. That line names the papers in this report that use the equation in essentially this form. Exact hyperparameters differ between papers.</p>
+
+<div class="factor-legend" aria-label="Factor legend">
+  <span class="flabel">Each term is tagged with the factor it controls:</span>
+  <span class="fx f1">Sample efficiency</span>
+  <span class="fx f2">Safety &amp; staying close</span>
+  <span class="fx f3">Stability</span>
+  <span class="fx f4">Exploration</span>
+  <span class="fx f5">Reward signal</span>
+  <span class="fx f6">Sim–real gap</span>
+</div>
+
+<h3 id="math-skeleton">The common skeleton</h3>
+
+<div class="eq" id="e1">
+  <div class="eqhead"><span class="eqn">E1</span><span class="eqname">Return under randomized physics</span><span class="used">Used in: every sim-trained method; with a single fixed \(\xi\) it is the plain RL objective used on the real robot</span></div>
+  \[ J(\pi) \;=\; \mathbb{E}_{\xi \sim p(\xi)}\; \mathbb{E}_{\tau \sim \pi,\, P_\xi}\Big[\sum_{t=0}^{T} \gamma^{t}\, r(s_t, a_t)\Big] \]
+  <table class="terms"><tbody>
+    <tr><td>\(p(\xi)\)</td><td>The distribution over physics: friction, stiffness, controller gains, pose error. A wide range buys robustness and a fitted range buys accuracy. Every sim-side method in the report is about choosing this term.</td><td><span class="fx f6">Sim–real gap</span></td></tr>
+    <tr><td>\(P_\xi\)</td><td>The dynamics. In sim it is MuJoCo with parameters \(\xi\). On the robot it is the real world, so \(\xi\) is fixed and unknown.</td><td><span class="fx f6">Sim–real gap</span></td></tr>
+    <tr><td>\(r(s_t,a_t)\)</td><td>The reward defines what "better" means. On real robots it is usually a success detector, sometimes with a force penalty (E28).</td><td><span class="fx f5">Reward signal</span></td></tr>
+    <tr><td>\(\gamma,\; T\)</td><td>The horizon. A sparse success reward with \(\gamma \lt 1\) also rewards finishing faster; HIL-SERL reports cycle time halving as a side effect.</td><td><span class="fx f5">Reward signal</span></td></tr>
+  </tbody></table>
+</div>
+
+<div class="eq key" id="e2">
+  <div class="eqhead"><span class="eqn">E2</span><span class="eqname">KL-regularized policy improvement, the core shared result</span><span class="used">Used in: implicit in PPO, AWR/AWAC, IQL, CQL-family, ConRFT, RECAP, residual RL, DSRL, V-GPS, RLDG</span></div>
+  \[ \max_{\pi}\; \mathbb{E}_{s}\Big[\, \mathbb{E}_{a\sim\pi}\big[A^{\pi_{\text{ref}}}(s,a)\big] \;-\; \beta\, \mathrm{KL}\big(\pi(\cdot\mid s)\,\|\,\pi_{\text{ref}}(\cdot\mid s)\big) \Big]
+  \quad\Longrightarrow\quad
+  \pi^{*}(a\mid s) \;\propto\; \pi_{\text{ref}}(a\mid s)\, \exp\!\big(A^{\pi_{\text{ref}}}(s,a)/\beta\big) \]
+  <table class="terms"><tbody>
+    <tr><td>\(A^{\pi_{\text{ref}}}(s,a)\)</td><td>The improvement signal: how much better action \(a\) is than what the reference would do. It is estimated by a critic (E3, E6), by Monte Carlo returns (E8, E11), or as a binary indicator (E13).</td><td><span class="fx f5">Reward signal</span></td></tr>
+    <tr><td>\(\pi_{\text{ref}}\)</td><td>The trusted anchor: the previous policy (PPO), demos or offline data (AWAC, IQL, ConRFT), a frozen base (residual RL, DSRL, V-GPS), or the data-collection policy (RECAP).</td><td><span class="fx f2">Safety &amp; staying close</span></td></tr>
+    <tr><td>\(\beta\)</td><td>The trust temperature. A small \(\beta\) trusts the critic and moves far, and a large \(\beta\) stays near the reference. Every paper has some version of this knob, though it rarely appears under this name (table below).</td><td><span class="fx f2">Safety &amp; staying close</span></td></tr>
+  </tbody></table>
+  <p class="eqnote"><strong>Why this matters.</strong> If \(A \approx 0\) for every action the training data contains, then \(\pi^{*} = \pi_{\text{ref}}\) regardless of \(\beta\), and no amount of training moves the policy. Our sim-trained residual was in exactly this regime; see "What the math says about our USB-C residual" below.</p>
+</div>
+
+<div class="tablewrap"><table class="anchor-map">
+<thead><tr><th scope="col">Method</th><th scope="col">Reference \(\pi_{\text{ref}}\)</th><th scope="col">How "stay close" (\(\beta\)) is enforced</th><th scope="col">Improvement signal \(A\)</th></tr></thead>
+<tbody>
+<tr><td>PPO, DPPO, VLA-RL, RL-100</td><td>Previous iterate \(\pi_{\text{old}}\)</td><td>Ratio clip \(\epsilon\) (E8)</td><td>GAE from a learned \(V\)</td></tr>
+<tr><td>GRPO / RLOO (SimpleVLA-RL, RIPT-VLA)</td><td>\(\pi_{\text{old}}\)</td><td>Ratio clip, optional KL</td><td>Group-normalized return (E11)</td></tr>
+<tr><td>SAC family (RLPD, SERL, HIL-SERL)</td><td>Demos in the buffer</td><td>Soft: 50/50 demo sampling, entropy</td><td>Learned \(Q\) (E3–E4)</td></tr>
+<tr><td>Cal-QL, CQL, IQL, AWAC, WSRL</td><td>Behaviour data \(\mu\)</td><td>Conservative penalty, expectile \(\tau\), weight temperature (E5–E6, E12)</td><td>\(Q - V\)</td></tr>
+<tr><td>ConRFT, TD3+BC</td><td>Demos</td><td>BC loss weight \(\lambda\) (E14)</td><td>Learned \(Q\)</td></tr>
+<tr><td>Residual RL (Schoettler, PLD, ResFiT, SPARR, ours)</td><td>Frozen base controller or policy</td><td>Hard bound \(\xi_{\text{res}}\) on the correction (E16)</td><td>Learned \(Q\)</td></tr>
+<tr><td>DSRL</td><td>Frozen diffusion or flow policy</td><td>Search only over its noise input (E17)</td><td>Learned \(Q\) over noise</td></tr>
+<tr><td>V-GPS, PA-RL</td><td>Frozen generalist</td><td>Best of \(K\) samples (E17)</td><td>Learned \(Q\)</td></tr>
+<tr><td>π*0.6 RECAP</td><td>Data-collection policy</td><td>Guidance strength \(\beta\) (E13)</td><td>Binarized advantage \(I\)</td></tr>
+<tr><td>RLDG, PLD distill, iRe-VLA</td><td>RL specialist's successes</td><td>Filtered BC (E15)</td><td>Success \(R(\tau)=1\)</td></tr>
+</tbody></table></div>
+
+<h3 id="math-critic">Learning a critic</h3>
+
+<div class="eq" id="e3">
+  <div class="eqhead"><span class="eqn">E3</span><span class="eqname">Soft TD critic with ensemble and demo sampling</span><span class="used">Used in: SAC, RLPD, SERL, HIL-SERL, PLD, DSRL, ConRFT (online stage); ResFiT uses the TD3 form</span></div>
+  \[ y \;=\; r + \gamma(1-d)\Big[\min_{i\in\mathcal{M}} \bar Q_{i}(s',a') - \alpha\log\pi(a'\mid s')\Big],\quad a'\sim\pi(\cdot\mid s') \]
+  \[ \mathcal{L}_Q \;=\; \mathbb{E}_{(s,a,r,s')\sim\mathcal{B}}\big[(Q_\theta(s,a) - y)^2\big],\qquad \mathcal{B} = \tfrac12\,\mathcal{D}_{\text{demo}} \cup \tfrac12\,\mathcal{D}_{\text{online}},\quad G \text{ updates per env step} \]
+  <table class="terms"><tbody>
+    <tr><td>\(r\)</td><td>The reward, e.g. a binary success classifier. It is the only place the task definition enters.</td><td><span class="fx f5">Reward signal</span></td></tr>
+    <tr><td>\(\bar Q_i\)</td><td>Slowly updated target networks, which stop the critic from chasing its own moving estimates.</td><td><span class="fx f3">Stability</span></td></tr>
+    <tr><td>\(\min_{i\in\mathcal{M}}\)</td><td>The minimum over a random subset of a critic ensemble (RLPD uses a large ensemble). It counters Q overestimation, which is what makes a high \(G\) safe.</td><td><span class="fx f3">Stability</span></td></tr>
+    <tr><td>\(-\alpha\log\pi\)</td><td>The entropy bonus keeps the policy stochastic so it explores. \(\alpha\) is tuned automatically (E4).</td><td><span class="fx f4">Exploration</span></td></tr>
+    <tr><td>\(\tfrac12\mathcal{D}_{\text{demo}}\cup\tfrac12\mathcal{D}_{\text{online}}\)</td><td>RLPD's symmetric sampling: every batch is half demos (plus interventions, in HIL-SERL), so successful behaviour is never forgotten. WSRL found that mismatched offline data here can stall learning (SERL 0/20 on peg).</td><td><span class="fx f1">Sample efficiency</span></td></tr>
+    <tr><td>\(G\) (UTD ratio)</td><td>Gradient steps per real step, which squeezes more learning out of each robot second. It needs LayerNorm and ensembles to stay stable.</td><td><span class="fx f1">Sample efficiency</span></td></tr>
+    <tr><td>\(d\)</td><td>The terminal flag. Success ends the episode, so its value is exactly \(r\).</td><td><span class="fx f5">Reward signal</span></td></tr>
+  </tbody></table>
+</div>
+
+<div class="eq" id="e4">
+  <div class="eqhead"><span class="eqn">E4</span><span class="eqname">SAC actor and temperature</span><span class="used">Used in: same as E3</span></div>
+  \[ \mathcal{L}_\pi = \mathbb{E}_{s\sim\mathcal{B},\,a\sim\pi_\phi}\big[\alpha\log\pi_\phi(a\mid s) - Q_\theta(s,a)\big],\qquad
+     \mathcal{L}_\alpha = \mathbb{E}_{a\sim\pi}\big[-\alpha\,(\log\pi(a\mid s) + \bar{\mathcal{H}})\big] \]
+  <table class="terms"><tbody>
+    <tr><td>\(-Q_\theta(s,a)\)</td><td>Pushes actions uphill on the critic. This is the \(\beta \to 0\) end of E2.</td><td><span class="fx f5">Reward signal</span></td></tr>
+    <tr><td>\(\alpha\log\pi\), \(\bar{\mathcal{H}}\)</td><td>The entropy target \(\bar{\mathcal{H}}\) sets how random the actions stay, and \(\alpha\) adapts to hit it. A large \(\bar{\mathcal{H}}\) means more wiggling on the robot.</td><td><span class="fx f4">Exploration</span></td></tr>
+  </tbody></table>
+</div>
+
+<div class="eq" id="e5">
+  <div class="eqhead"><span class="eqn">E5</span><span class="eqname">Calibrated conservative Q (Cal-QL, building on CQL)</span><span class="used">Used in: Cal-QL, WSRL (pre-training), PLD (critic warm start), ConRFT (offline stage)</span></div>
+  \[ \mathcal{L}_{\text{Cal-QL}} = \mathcal{L}_Q + \alpha_c\Big(\mathbb{E}_{s\sim\mathcal{D},\,a\sim\pi}\big[\max\big(Q_\theta(s,a),\,V^{\mu}(s)\big)\big] - \mathbb{E}_{(s,a)\sim\mathcal{D}}\big[Q_\theta(s,a)\big]\Big) \]
+  <table class="terms"><tbody>
+    <tr><td>\(\mathbb{E}_{a\sim\pi}[Q]\) pushed down</td><td>Penalizes high values on actions the data never tried, so the policy is not lured out of the data by critic errors.</td><td><span class="fx f2">Safety &amp; staying close</span></td></tr>
+    <tr><td>\(-\mathbb{E}_{\mathcal{D}}[Q]\) pushed up</td><td>Keeps values on the data's own actions high.</td><td><span class="fx f3">Stability</span></td></tr>
+    <tr><td>\(\max(\cdot, V^{\mu})\)</td><td>Calibration: Q is never pushed below the behaviour policy's real return \(V^\mu\). Without it, CQL values are so pessimistic that the first online steps "unlearn" the policy before improving it.</td><td><span class="fx f3">Stability</span></td></tr>
+    <tr><td>\(\alpha_c\)</td><td>The strength of the conservatism, which plays the role of \(\beta\) in E2.</td><td><span class="fx f2">Safety &amp; staying close</span></td></tr>
+  </tbody></table>
+</div>
+
+<div class="eq" id="e6">
+  <div class="eqhead"><span class="eqn">E6</span><span class="eqname">Implicit Q-learning (expectile value)</span><span class="used">Used in: IQL; IDQL (with diffusion actor); V-GPS-style value training</span></div>
+  \[ \mathcal{L}_V = \mathbb{E}_{(s,a)\sim\mathcal{D}}\big[L^{\tau}_2\big(Q(s,a) - V(s)\big)\big],\quad L^{\tau}_2(u) = |\tau - \mathbb{1}(u\lt 0)|\,u^2,\qquad
+     \mathcal{L}_Q = \mathbb{E}\big[(r + \gamma V(s') - Q(s,a))^2\big] \]
+  <table class="terms"><tbody>
+    <tr><td>\(\tau \in (0.5, 1)\)</td><td>The expectile. \(V\) approximates the best action <em>within the data</em> without ever querying unseen actions, giving optimism bounded by data support.</td><td><span class="fx f2">Safety &amp; staying close</span></td></tr>
+    <tr><td>\(r + \gamma V(s')\)</td><td>A TD target that uses only dataset actions, so out-of-distribution actions never bootstrap error into the critic.</td><td><span class="fx f3">Stability</span></td></tr>
+  </tbody></table>
+</div>
+
+<div class="eq" id="e7">
+  <div class="eqhead"><span class="eqn">E7</span><span class="eqname">Distributional value (categorical)</span><span class="used">Used in: π*0.6 RECAP (201 return bins)</span></div>
+  \[ \mathcal{L}_V = -\,\mathbb{E}_{(o,R)}\Big[\textstyle\sum_{b=1}^{B} y_b(R)\,\log p_\theta(b\mid o)\Big],\qquad V(o) = \textstyle\sum_b p_\theta(b\mid o)\, z_b \]
+  <table class="terms"><tbody>
+    <tr><td>\(y_b(R)\), \(z_b\)</td><td>The return is projected onto fixed bins and learned as a classification. Classification losses are much better behaved than regression on large, multimodal datasets.</td><td><span class="fx f3">Stability</span></td></tr>
+    <tr><td>\(R\)</td><td>A Monte Carlo return from task success and time, so no bootstrapping is needed. This suits long tasks with a clear end.</td><td><span class="fx f5">Reward signal</span></td></tr>
+  </tbody></table>
+</div>
+
+<h3 id="math-policy">Improving the policy</h3>
+
+<div class="eq" id="e8">
+  <div class="eqhead"><span class="eqn">E8</span><span class="eqname">PPO clipped surrogate with GAE</span><span class="used">Used in: PPO (sim training generally), DPPO, VLA-RL, RL4VLA, FLaRe, RL-100 (in denoising), ResiP's residual, ASAP's delta model</span></div>
+  \[ \mathcal{L}^{\text{CLIP}} = \mathbb{E}_t\Big[\min\big(\rho_t A_t,\; \mathrm{clip}(\rho_t, 1-\epsilon, 1+\epsilon)A_t\big)\Big],\quad \rho_t = \frac{\pi_\theta(a_t\mid s_t)}{\pi_{\text{old}}(a_t\mid s_t)},\quad
+     A_t = \sum_{l\ge0}(\gamma\lambda)^l\,\delta_{t+l},\; \delta_t = r_t + \gamma V(s_{t+1}) - V(s_t) \]
+  <table class="terms"><tbody>
+    <tr><td>\(\epsilon\)</td><td>The trust region: no single update can change action probabilities by more than about \(\pm\epsilon\). This is the "stay close" term.</td><td><span class="fx f2">Safety &amp; staying close</span></td></tr>
+    <tr><td>\(\rho_t\)</td><td>The importance ratio. Data must come from the policy being updated (on-policy), which is why PPO needs massive parallel sim and is rarely run on robots. ResFiT measured a 200× sample gap against off-policy learning.</td><td><span class="fx f1">Sample efficiency</span></td></tr>
+    <tr><td>\(\lambda\)</td><td>The GAE bias–variance trade-off. A high \(\lambda\) suits sparse success rewards.</td><td><span class="fx f3">Stability</span></td></tr>
+    <tr><td>\(A_t\)</td><td>The advantage estimate, the E2 improvement signal.</td><td><span class="fx f5">Reward signal</span></td></tr>
+  </tbody></table>
+</div>
+
+<div class="eq" id="e9">
+  <div class="eqhead"><span class="eqn">E9</span><span class="eqname">Denoising-MDP likelihood (DPPO)</span><span class="used">Used in: DPPO; πRL's Flow-SDE and ReinFlow use the same idea with injected noise</span></div>
+  \[ \log\pi_\theta(a\mid s) \;\to\; \sum_{k=1}^{K}\log\mathcal{N}\big(a^{k-1};\,\mu_\theta(a^{k},k,s),\,\sigma_k^2 I\big),\qquad a^{K}\sim\mathcal{N}(0,I),\; a = a^{0} \]
+  <table class="terms"><tbody>
+    <tr><td>Sum over denoising steps \(k\)</td><td>Each denoising step is treated as a Gaussian action in an inner MDP, which makes a diffusion policy's likelihood tractable for E8.</td><td><span class="fx f3">Stability</span></td></tr>
+    <tr><td>\(\sigma_k\) (with a floor)</td><td>The denoising noise is the exploration. Because it is shaped by the pretrained denoiser, exploration stays near plausible motions; DPPO's real hardware ran cleanly where Gaussian RL "caused hardware errors".</td><td><span class="fx f4">Exploration</span></td></tr>
+  </tbody></table>
+</div>
+
+<div class="eq" id="e10">
+  <div class="eqhead"><span class="eqn">E10</span><span class="eqname">Flow policy optimization ratio</span><span class="used">Used in: FPO, FPO++, the FPO variant for VLAs</span></div>
+  \[ \hat\rho_\theta = \exp\!\big(\hat{\mathcal{L}}_{\text{CFM}}(\theta_{\text{old}}) - \hat{\mathcal{L}}_{\text{CFM}}(\theta)\big) \]
+  <table class="terms"><tbody>
+    <tr><td>\(\hat{\mathcal{L}}_{\text{CFM}}\)</td><td>The conditional flow-matching loss acts as a surrogate for negative log-likelihood. Its change gives a PPO ratio without computing exact flow likelihoods; plug it into E8.</td><td><span class="fx f3">Stability</span></td></tr>
+  </tbody></table>
+</div>
+
+<div class="eq" id="e11">
+  <div class="eqhead"><span class="eqn">E11</span><span class="eqname">Group-relative advantage (GRPO / RLOO)</span><span class="used">Used in: SimpleVLA-RL (GRPO); RIPT-VLA (leave-one-out)</span></div>
+  \[ A_i = \frac{R_i - \operatorname{mean}_{j}R_j}{\operatorname{std}_{j}R_j}\quad\text{or}\quad A_i = R_i - \frac{1}{G-1}\sum_{j\neq i}R_j,\qquad i = 1..G \text{ rollouts from the same start} \]
+  <table class="terms"><tbody>
+    <tr><td>Group baseline</td><td>The other rollouts from the same start act as the baseline, so no critic is needed. Only success or failure \(R_i\in\{0,1\}\) is needed.</td><td><span class="fx f5">Reward signal</span></td></tr>
+    <tr><td>\(G\)</td><td>Needs many resets to the same state, which is easy in sim and very expensive on a robot.</td><td><span class="fx f1">Sample efficiency</span></td></tr>
+  </tbody></table>
+</div>
+
+<div class="eq" id="e12">
+  <div class="eqhead"><span class="eqn">E12</span><span class="eqname">Advantage-weighted regression</span><span class="used">Used in: AWR, AWAC, IQL policy extraction, CRR-style methods</span></div>
+  \[ \max_\theta\; \mathbb{E}_{(s,a)\sim\mathcal{D}\cup\mathcal{B}}\Big[\log\pi_\theta(a\mid s)\,\exp\!\big(A(s,a)/\beta\big)\Big] \]
+  <table class="terms"><tbody>
+    <tr><td>\(\exp(A/\beta)\)</td><td>The closed-form E2 solution turned into a weighted behaviour-cloning loss. Good actions are copied harder, and the policy never leaves the support of the data.</td><td><span class="fx f2">Safety &amp; staying close</span></td></tr>
+    <tr><td>\(\beta\)</td><td>The temperature: a small \(\beta\) is close to "copy only the best action", a large \(\beta\) is close to plain BC.</td><td><span class="fx f2">Safety &amp; staying close</span></td></tr>
+  </tbody></table>
+</div>
+
+<div class="eq" id="e13">
+  <div class="eqhead"><span class="eqn">E13</span><span class="eqname">Advantage-conditioned policy (RECAP)</span><span class="used">Used in: π*0.6 RECAP; related to classifier-free-guidance RL</span></div>
+  \[ I_t = \mathbb{1}\big[A(o_t,a_t) \gt \epsilon_\ell\big],\qquad \max_\theta\;\mathbb{E}\big[\log\pi_\theta(a_t\mid o_t, I_t)\big],\qquad
+     \hat\pi(a\mid o) \;\propto\; \pi_{\text{ref}}(a\mid o)\Big(\frac{\pi_{\text{ref}}(a\mid I{=}1, o)}{\pi_{\text{ref}}(a\mid o)}\Big)^{\beta} \]
+  <table class="terms"><tbody>
+    <tr><td>\(I_t\), \(\epsilon_\ell\)</td><td>The advantage is binarized at a percentile (the 30th in π*0.6) and given to the model as a text token. Human corrections are forced to \(I=1\).</td><td><span class="fx f5">Reward signal</span></td></tr>
+    <tr><td>\(\beta\) (guidance)</td><td>At inference the policy is prompted with \(I=1\). Guidance strength trades improvement against staying on the data, exactly E2's \(\beta\).</td><td><span class="fx f2">Safety &amp; staying close</span></td></tr>
+    <tr><td>Supervised loss</td><td>Training is plain supervised learning on all data, good and bad, so it scales like pretraining.</td><td><span class="fx f3">Stability</span></td></tr>
+  </tbody></table>
+</div>
+
+<div class="eq" id="e14">
+  <div class="eqhead"><span class="eqn">E14</span><span class="eqname">BC-regularized actor</span><span class="used">Used in: ConRFT (consistency-policy BC term), TD3+BC, Policy Decorator-style fine-tuning, RL-Co (supervised loss on real data during sim RL)</span></div>
+  \[ \mathcal{L}_\pi = -\,\eta\,\mathbb{E}_{s\sim\mathcal{B}}\big[Q(s,\pi_\theta(s))\big] \;+\; \lambda\,\mathcal{L}_{\text{BC}}\big(\pi_\theta;\,\mathcal{D}_{\text{demo}}\big) \]
+  <table class="terms"><tbody>
+    <tr><td>\(\eta\,Q\)</td><td>The RL improvement term.</td><td><span class="fx f5">Reward signal</span></td></tr>
+    <tr><td>\(\lambda\,\mathcal{L}_{\text{BC}}\)</td><td>An explicit pull toward the demos. This is what keeps a VLA fine-tune from drifting into unsafe actions in ConRFT's early online minutes.</td><td><span class="fx f2">Safety &amp; staying close</span></td></tr>
+  </tbody></table>
+</div>
+
+<div class="eq" id="e15">
+  <div class="eqhead"><span class="eqn">E15</span><span class="eqname">Distillation of RL successes (filtered BC)</span><span class="used">Used in: RLDG, PLD's distill stage, iRe-VLA, ConCent, TacCoRL</span></div>
+  \[ \mathcal{L}_{\text{SFT}} = -\,\mathbb{E}_{\tau\sim\mathcal{D}_{\text{RL}},\;R(\tau)=1}\Big[\textstyle\sum_t \log\pi_\theta(a_t\mid o_t)\Big] \]
+  <table class="terms"><tbody>
+    <tr><td>\(R(\tau)=1\) filter</td><td>E12 with a binary weight. RL-specialist data is more consistent than human teleop, which is why RLDG beat human-demo fine-tuning on connectors.</td><td><span class="fx f5">Reward signal</span></td></tr>
+    <tr><td>\(\mathcal{D}_{\text{RL}}\)</td><td>Rollouts of an RL specialist, often a residual on the generalist (PLD's probe step).</td><td><span class="fx f1">Sample efficiency</span></td></tr>
+  </tbody></table>
+</div>
+
+<h3 id="math-action">Changing what the policy controls</h3>
+
+<div class="eq" id="e16">
+  <div class="eqhead"><span class="eqn">E16</span><span class="eqname">Bounded residual action</span><span class="used">Used in: Johannink, Silver, Schoettler 2019, ResiP, Policy Decorator, ResFiT, PLD, SPARR, HiL-ResRL, ForceRFT, and our USB-C policy</span></div>
+  \[ a_t = a^{\text{base}}_t + \mathrm{clip}\big(\pi_{\text{res}}(s_t, a^{\text{base}}_t),\, -\xi_{\text{res}},\, \xi_{\text{res}}\big)
+     \qquad\text{ours:}\quad x^{\text{target}}_t = c_t + \mathrm{clip}(r_t,\, \pm 1.5\,\text{mm}) \]
+  <table class="terms"><tbody>
+    <tr><td>\(a^{\text{base}}_t\)</td><td>A competent prior (scripted program, BC or VLA) that does the bulk of the task and keeps early exploration safe.</td><td><span class="fx f1">Sample efficiency</span></td></tr>
+    <tr><td>\(\xi_{\text{res}}\)</td><td>Residual <em>authority</em>. It is a hard L∞ trust region, the bluntest form of E2's \(\beta\). If it is too small, the residual can't fix the error. If it is too large, exploration is unsafe. PLD uses 0.1–0.5 in normalized units.</td><td><span class="fx f2">Safety &amp; staying close</span></td></tr>
+    <tr><td>\(a^{\text{base}}_t\) as input</td><td>The residual sees what the base intends, so it learns corrections instead of re-learning the task.</td><td><span class="fx f3">Stability</span></td></tr>
+    <tr><td>Noise on \(\pi_{\text{res}}\)</td><td>Exploration happens only in the residual. Policy Decorator ramps it in gradually, and PLD lets the base finish the episode after the residual probes.</td><td><span class="fx f4">Exploration</span></td></tr>
+  </tbody></table>
+</div>
+
+<div class="eq" id="e17">
+  <div class="eqhead"><span class="eqn">E17</span><span class="eqname">Steering a frozen generative policy</span><span class="used">Used in: DSRL (noise space), V-GPS and PA-RL (rerank), GR-RL</span></div>
+  \[ \text{DSRL:}\;\; a = f_{\text{base}}(s, w),\;\; w\sim\pi_w(\cdot\mid s)\text{ trained by SAC on } Q^w(s,w)
+     \qquad\quad \text{V-GPS:}\;\; a^{*} = \arg\max_{a_i\sim\pi_{\text{base}}(\cdot\mid s),\, i=1..K} Q(s,a_i) \]
+  <table class="terms"><tbody>
+    <tr><td>\(w\) (latent noise)</td><td>The RL action becomes the generator's input noise. Every output stays on the base's action manifold, which keeps it safe, but behaviours the base never produces are unreachable.</td><td><span class="fx f2">Safety &amp; staying close</span></td></tr>
+    <tr><td>\(K\)</td><td>Best-of-\(K\) approximates sampling from E2's tilted distribution. A larger \(K\) acts like a smaller \(\beta\).</td><td><span class="fx f2">Safety &amp; staying close</span></td></tr>
+    <tr><td>\(Q\) learned offline or online</td><td>All the improvement comes from the critic, and the base weights are untouched.</td><td><span class="fx f5">Reward signal</span></td></tr>
+  </tbody></table>
+</div>
+
+<div class="eq" id="e18">
+  <div class="eqhead"><span class="eqn">E18</span><span class="eqname">Policy-level action integrator (IndustReal PLAI)</span><span class="used">Used in: IndustReal; FORGE inherits the action scheme</span></div>
+  \[ x^{d}_{t+1} = x^{d}_t + a_t \quad\text{(integrate on the previous target)}\qquad\text{vs.}\qquad x^{d}_{t+1} = x_t + a_t \quad\text{(relative to the measured pose)} \]
+  <table class="terms"><tbody>
+    <tr><td>\(x^{d}_t\) accumulation</td><td>Small actions add up, so the controller reaches targets despite friction and contact. This gave about 2 mm vs 4.45 mm real reach error. A leaky variant bounds \(|x^d - x|\) to prevent windup.</td><td><span class="fx f6">Sim–real gap</span></td></tr>
+    <tr><td>Bounded \(a_t\)</td><td>The per-step change stays small while the total authority stays large. Our residual does <em>not</em> accumulate (E16 is re-anchored at \(c_t\) every tick), so its total reach is capped at 1.5 mm.</td><td><span class="fx f2">Safety &amp; staying close</span></td></tr>
+  </tbody></table>
+</div>
+
+<h3 id="math-gap">Closing the sim–real gap</h3>
+
+<div class="eq" id="e19">
+  <div class="eqhead"><span class="eqn">E19</span><span class="eqname">Domain randomization and ADR</span><span class="used">Used in: nearly all sim-trained policies; ADR (OpenAI), DORAEMON, FORGE's gain, dead-zone and friction ranges</span></div>
+  \[ \max_\pi\;\mathbb{E}_{\xi\sim\mathcal{U}[\xi^{\text{lo}},\,\xi^{\text{hi}}]}\big[J(\pi;\xi)\big],\qquad
+     \text{ADR: } \xi^{\text{hi}}_j \leftarrow \xi^{\text{hi}}_j + \Delta \;\text{ if success at the boundary} \gt t_H,\;\; -\Delta \text{ if } \lt t_L \]
+  <table class="terms"><tbody>
+    <tr><td>\([\xi^{\text{lo}}, \xi^{\text{hi}}]\)</td><td>The physics ranges. They only help if the real world lies inside them <em>and</em> the phenomenon is modelled at all. Randomizing friction cannot create a missing detent.</td><td><span class="fx f6">Sim–real gap</span></td></tr>
+    <tr><td>\(t_H, t_L\)</td><td>ADR's automatic curriculum widens ranges as the policy copes. Too wide gives over-conservative, slow policies (ASAP's critique).</td><td><span class="fx f3">Stability</span></td></tr>
+  </tbody></table>
+</div>
+
+<div class="eq" id="e20">
+  <div class="eqhead"><span class="eqn">E20</span><span class="eqname">SimOpt: match trajectories, move the distribution cautiously</span><span class="used">Used in: SimOpt (swing-peg-in-hole); BayRn uses real return instead of trajectory distance</span></div>
+  \[ \min_{\phi}\;\mathbb{E}_{\xi\sim p_\phi}\Big[D\big(\tau^{\text{ob}}_{\text{sim}}(\xi,\pi),\;\tau^{\text{ob}}_{\text{real}}(\pi)\big)\Big]\quad \text{s.t.}\quad \mathrm{KL}\big(p_{\phi}\,\|\,p_{\phi_{\text{old}}}\big)\le\epsilon \]
+  <table class="terms"><tbody>
+    <tr><td>\(D(\cdot,\cdot)\)</td><td>A weighted L1+L2 distance between sim and real observation trajectories. For us these would be F/T and depth traces.</td><td><span class="fx f6">Sim–real gap</span></td></tr>
+    <tr><td>\(\mathrm{KL}\le\epsilon\)</td><td>A trust region on the physics distribution, the E2 pattern applied to the simulator instead of the policy.</td><td><span class="fx f3">Stability</span></td></tr>
+    <tr><td>\(\tau_{\text{real}}(\pi)\)</td><td>Real rollouts of the current policy, so the policy is on hardware during calibration.</td><td><span class="fx f2">Safety &amp; staying close</span></td></tr>
+  </tbody></table>
+</div>
+
+<div class="eq" id="e21">
+  <div class="eqhead"><span class="eqn">E21</span><span class="eqname">DROPO: likelihood of real transitions under randomized sim</span><span class="used">Used in: DROPO; the recommended fit for our compliance and detent parameters</span></div>
+  \[ \max_{\mu,\Sigma}\;\sum_{t}\log\mathcal{N}\Big(s^{\text{real}}_{t+1};\;\hat m(s^{\text{real}}_t,a^{\text{real}}_t),\;\hat S(s^{\text{real}}_t,a^{\text{real}}_t)\Big),\qquad
+     \hat m,\hat S = \text{mean, cov of } f_{\text{sim}}(s^{\text{real}}_t, a^{\text{real}}_t;\xi),\;\xi\sim\mathcal{N}(\mu,\Sigma) \]
+  <table class="terms"><tbody>
+    <tr><td>\(\mu\)</td><td>The best-fit physics, e.g. mount stiffness or detent peak.</td><td><span class="fx f6">Sim–real gap</span></td></tr>
+    <tr><td>\(\Sigma\)</td><td>Parameters the data can't pin down stay wide, which <em>is</em> the DR range for E19. The data decides how much to randomize.</td><td><span class="fx f6">Sim–real gap</span></td></tr>
+    <tr><td>\(s^{\text{real}}_t, a^{\text{real}}_t\)</td><td>Offline logs only, which can come from slow scripted probes. No learning policy runs on hardware.</td><td><span class="fx f2">Safety &amp; staying close</span></td></tr>
+  </tbody></table>
+</div>
+
+<div class="eq" id="e22">
+  <div class="eqhead"><span class="eqn">E22</span><span class="eqname">BayesSim posterior over physics</span><span class="used">Used in: BayesSim; ASID chooses the excitation that makes this posterior sharp</span></div>
+  \[ p(\xi\mid x^{\text{real}}) \;\propto\; p(x^{\text{real}}\mid\xi)\,p(\xi)\;\approx\; q_\psi(\xi\mid x^{\text{real}})\quad\text{(mixture density network trained on sim pairs } (\xi, x)) \]
+  <table class="terms"><tbody>
+    <tr><td>\(q_\psi\)</td><td>A likelihood-free posterior learned purely from simulation, then evaluated on real summary statistics \(x^{\text{real}}\).</td><td><span class="fx f6">Sim–real gap</span></td></tr>
+    <tr><td>Choice of \(x\)</td><td>If the probe never excites a parameter (lateral compliance during a straight push), its posterior stays at the prior. ASID's argument is to design the probe.</td><td><span class="fx f1">Sample efficiency</span></td></tr>
+  </tbody></table>
+</div>
+
+<div class="eq" id="e23">
+  <div class="eqhead"><span class="eqn">E23</span><span class="eqname">Grounded action transformation</span><span class="used">Used in: GAT, SGAT, RGAT, GARAT</span></div>
+  \[ g(s,a) = f^{-1}_{\text{sim}}\big(s,\, \hat f_{\text{real}}(s,a)\big)\qquad\text{train } \pi \text{ in sim with } a \mapsto g(s,a) \]
+  <table class="terms"><tbody>
+    <tr><td>\(\hat f_{\text{real}}\)</td><td>A learned forward model of the real robot: what state follows \(a\).</td><td><span class="fx f6">Sim–real gap</span></td></tr>
+    <tr><td>\(f^{-1}_{\text{sim}}\)</td><td>The sim inverse model: which sim action reproduces that state. The composition makes sim "act like" the real robot without touching sim physics. It only fixes effects that live on the action side.</td><td><span class="fx f6">Sim–real gap</span></td></tr>
+  </tbody></table>
+</div>
+
+<div class="eq" id="e24">
+  <div class="eqhead"><span class="eqn">E24</span><span class="eqname">Delta-action model (ASAP)</span><span class="used">Used in: ASAP (Unitree G1)</span></div>
+  \[ \min_{\psi}\;\mathbb{E}\Big[\big\| s^{\text{real}}_{t+1} - f_{\text{sim}}\big(s^{\text{real}}_t,\; a_t + \Delta_\psi(s_t,a_t)\big)\big\|^2\Big]\quad\text{(ASAP optimizes this as an RL reward)} \]
+  <table class="terms"><tbody>
+    <tr><td>\(\Delta_\psi\)</td><td>A learned action correction that makes sim reproduce real transitions. The policy is fine-tuned in this corrected sim, and \(\Delta\) is removed at deployment. It targets controller overshoot and lag.</td><td><span class="fx f6">Sim–real gap</span></td></tr>
+  </tbody></table>
+</div>
+
+<div class="eq" id="e25">
+  <div class="eqhead"><span class="eqn">E25</span><span class="eqname">Actuator network</span><span class="used">Used in: Hwangbo et al. (ANYmal)</span></div>
+  \[ \tau_t = N_\psi\big(q^{\text{err}}_{t-k:t},\; \dot q_{t-k:t}\big),\qquad \min_\psi \sum_t \|\tau^{\text{meas}}_t - \tau_t\|^2 \]
+  <table class="terms"><tbody>
+    <tr><td>History \(t-k:t\)</td><td>Captures bandwidth, lag and saturation that an ideal torque motor lacks. Our env uses ideal motors.</td><td><span class="fx f6">Sim–real gap</span></td></tr>
+  </tbody></table>
+</div>
+
+<div class="eq" id="e26">
+  <div class="eqhead"><span class="eqn">E26</span><span class="eqname">Rapid motor adaptation (privileged latent)</span><span class="used">Used in: RMA, teacher–student pipelines, Schoettler 2020 (meta-RL, inferred latent)</span></div>
+  \[ z_t = \mu(\xi)\;\text{(phase 1, sim, privileged)},\qquad \hat z_t = \phi\big(s_{t-k:t},\, a_{t-k-1:t-1}\big),\qquad \mathcal{L} = \|\hat z_t - z_t\|^2,\qquad a_t\sim\pi(\cdot\mid s_t, \hat z_t) \]
+  <table class="terms"><tbody>
+    <tr><td>\(\mu(\xi)\)</td><td>Encodes the episode's hidden physics (mount stiffness, seat offset) into a small latent the policy can use.</td><td><span class="fx f6">Sim–real gap</span></td></tr>
+    <tr><td>\(\phi(\text{history})\)</td><td>Infers that latent online from recent motion and F/T. The first millimetres of contact reveal stiffness and offset. It can only infer what \(\xi\) contained in training.</td><td><span class="fx f6">Sim–real gap</span></td></tr>
+  </tbody></table>
+</div>
+
+<div class="eq" id="e27">
+  <div class="eqhead"><span class="eqn">E27</span><span class="eqname">Proposed contact model for our cell (not from a paper)</span><span class="used">Used in: our proposal; to be fitted with E21 from probe insertions</span></div>
+  \[ F_z(z) = \underbrace{k_m\,\delta_{\text{board}}}_{\text{mount spring}} \;+\; \underbrace{F_{\text{pk}}\,\exp\!\Big(-\frac{(z - z_d)^2}{2w^2}\Big)\operatorname{sign}(\dot z)}_{\text{detent bump}} \;+\; \underbrace{\mu_f\,|F_{\perp}|}_{\text{bore friction}},\qquad \xi = (k_m,\,F_{\text{pk}},\,z_d,\,w,\,\mu_f,\,\Delta x_{\text{seat}}) \]
+  <table class="terms"><tbody>
+    <tr><td>\(k_m\) (≈5 N/mm measured)</td><td>Board-on-tape compliance. It makes face presses soft (no 60 N bounce) and eats axial travel under load.</td><td><span class="fx f6">Sim–real gap</span></td></tr>
+    <tr><td>\(F_{\text{pk}}, z_d, w\)</td><td>Detent peak (up to ~19 N by hand), position and width. These are absent in the current sim, so no policy can learn to push through them.</td><td><span class="fx f6">Sim–real gap</span></td></tr>
+    <tr><td>\(\Delta x_{\text{seat}}\)</td><td>Seat-estimate error (3.2 mm axial, about 1.2 mm lateral on 11-27), randomized to match the measured spread.</td><td><span class="fx f6">Sim–real gap</span></td></tr>
+  </tbody></table>
+</div>
+
+<h3 id="math-reward">Rewards and force safety</h3>
+
+<div class="eq" id="e28">
+  <div class="eqhead"><span class="eqn">E28</span><span class="eqname">Reward constructions</span><span class="used">Used in: SERL and HIL-SERL (classifier), RLIF (intervention), FORGE (force threshold), our training reward</span></div>
+  \[ r^{\text{cls}}_t = \mathbb{1}\big[D_\psi(o_t)\gt 0.5\big],\qquad r^{\text{RLIF}}_t = -\mathbb{1}[\text{human intervenes}],\qquad
+     r^{\text{force}}_t = -\lambda_F\max\big(0,\,\|F_t\| - F_{\text{th}}\big) \]
+  \[ \text{ours: } r_t = \mathbb{1}[\text{seated}] - 0.05\,\max\big(0,\,\|F_t\| - 30\big)/10 \]
+  <table class="terms"><tbody>
+    <tr><td>\(D_\psi\)</td><td>A binary image classifier (about 200 positives and 1000 negatives). False positives are what a policy learns to exploit. Pair it with an F/T and depth check.</td><td><span class="fx f5">Reward signal</span></td></tr>
+    <tr><td>Intervention indicator</td><td>The operator's takeover is itself the reward. This works when the operator intervenes on bad states rather than on suboptimal ones.</td><td><span class="fx f5">Reward signal</span></td></tr>
+    <tr><td>\(F_{\text{th}}\), \(\lambda_F\)</td><td>Force threshold and penalty weight. FORGE also feeds \(F_{\text{th}}\) to the policy as an input and randomizes it (5–10 N), so the threshold can be raised on the robot (it reached 15 N for the buckle). Our threshold is 30 N, above the 12–22 N caps, so the penalty never fires in the force range that matters.</td><td><span class="fx f2">Safety &amp; staying close</span></td></tr>
+  </tbody></table>
+</div>
+
+<div class="eq" id="e29">
+  <div class="eqhead"><span class="eqn">E29</span><span class="eqname">Impedance/admittance error clip bounds force</span><span class="used">Used in: SERL and HIL-SERL (1 kHz clip), SHaRe-RL (per-axis α(F) scaling), our admittance controller</span></div>
+  \[ F = K_p\,\mathrm{clip}\big(x^{d} - x,\,-\Delta,\,\Delta\big) - K_d\,\dot x\;\;\Rightarrow\;\; \|F_{\text{spring}}\|_\infty \le K_p\,\Delta \]
+  <table class="terms"><tbody>
+    <tr><td>\(K_p\,\Delta\)</td><td>A hard bound on contact force without any F/T sensor. It is the physical counterpart of E16's \(\xi_{\text{res}}\).</td><td><span class="fx f2">Safety &amp; staying close</span></td></tr>
+    <tr><td>\(\alpha(F)\) (SHaRe-RL)</td><td>Limits shrink on contact: 7 N / 2 N·m free, 2 N / 0.4 N·m in contact. A static hard limit cut teleop success from 100% to 78%.</td><td><span class="fx f2">Safety &amp; staying close</span></td></tr>
+    <tr><td>Ours: \(K = 500\) N/m lateral, \(1000\) N/m axial</td><td>A residual of \(\pm1.5\) mm can add at most \(0.75\) N laterally and \(1.5\) N axially at steady state. That matches the ≤1.1 N lateral force measured on 11-27. The residual's <em>force</em> authority is about one tenth of the 19 N detent.</td><td><span class="fx f2">Safety &amp; staying close</span></td></tr>
+  </tbody></table>
+</div>
+
+<h3 id="math-ours">What the math says about our USB-C residual</h3>
+<ol class="implications">
+  <li><strong>Inert by E2.</strong> The critic was warm-started on successes of a scripted base, in a sim without detent or compliance. There, \(A^{\pi_{\text{base}}}(s,a)\approx 0\) for nearly every action near the base, so \(\pi^{*}\approx\pi_{\text{base}}\) and the residual output is near zero. This matches the ≤0.08 mm seen on hardware. The fix is to put states with nonzero advantage in the data: modelled failures in sim (E27, E19) or real failures in the buffer (E3).</li>
+  <li><strong>Too little authority by E16 and E29.</strong> The 1.5 mm bound means at most 1.5 mm of position and 0.75 N lateral or 1.5 N axial of force at steady state. The 3.2 mm axial error, up to 3.8 mm of board deflection, and the 19 N detent all exceed it. Raising \(\xi_{\text{res}}\) alone is unsafe. Integrate axially (E18) and terminate seating on force and depth instead.</li>
+  <li><strong>Reward blind to the force regime by E28.</strong> The 30 N threshold never activates at 12–22 N caps, so nothing in the reward tells the policy anything about the detent region. A FORGE-style \(F_{\text{th}}\) input, randomized and tunable on the robot, is the evidence-backed alternative.</li>
+  <li><strong>Calibration is the cheapest gradient.</strong> E21 with E27 turns 10–30 scripted probes into fitted \(\mu\) and \(\Sigma\), which then set E19's ranges and E26's latent. That is the same bilevel structure SimOpt and DROPO use, and it needs no learning policy on hardware.</li>
+</ol>
+
+<h3 id="math-factors">Factor-to-term map</h3>
+<div class="tablewrap"><table class="factor-map">
+<thead><tr><th scope="col">Factor</th><th scope="col">Terms that control it</th><th scope="col">Typical failure when it is wrong</th></tr></thead>
+<tbody>
+<tr><td><span class="fx f1">Sample efficiency</span></td><td>Off-policy replay \(\mathcal{B}\), UTD \(G\), demo half-batches, offline pre-training (E5–E6), warm start, residual base \(a^{\text{base}}\)</td><td>On-policy PPO needing about 200× more samples than off-policy; hours of robot time</td></tr>
+<tr><td><span class="fx f2">Safety &amp; staying close</span></td><td>\(\beta\), PPO \(\epsilon\), residual \(\xi_{\text{res}}\), BC weight \(\lambda\), conservatism \(\alpha_c\), expectile \(\tau\), latent steering, impedance \(K_p\Delta\), force threshold \(F_{\text{th}}\)</td><td>Too tight: inert policy, as with ours. Too loose: unlearning, hardware faults, force spikes</td></tr>
+<tr><td><span class="fx f3">Stability</span></td><td>Target nets \(\bar Q\), ensemble min, LayerNorm, Cal-QL calibration \(V^\mu\), distributional values, GAE \(\lambda\)</td><td>Q divergence at high UTD; early-online performance dip</td></tr>
+<tr><td><span class="fx f4">Exploration</span></td><td>Entropy \(\alpha\), \(\bar{\mathcal H}\); denoising noise \(\sigma_k\); latent \(w\); residual noise schedule</td><td>No new behaviour (steering ceilings), or unsafe wiggling at contact</td></tr>
+<tr><td><span class="fx f5">Reward signal</span></td><td>\(r\), classifier \(D_\psi\), intervention indicator, advantage \(A\) or \(I\), group baseline</td><td>Classifier exploits; zero advantage everywhere, so no learning</td></tr>
+<tr><td><span class="fx f6">Sim–real gap</span></td><td>\(p(\xi)\) and its fitted \(\mu,\Sigma\); \(g(s,a)\); \(\Delta_\psi\); \(N_\psi\); latent \(z\); PLAI integration</td><td>Policy trained on physics that doesn't exist (rigid face, no detent, ideal motors)</td></tr>
+</tbody></table></div>
+<p class="eqnote">Equations follow the cited papers' formulations, simplified to a common notation; constant factors, auxiliary losses and implementation tricks are omitted. RECAP's guidance form and ASAP's RL formulation of the delta-action fit are summarized from the papers' descriptions, so check the originals before reusing exact coefficients.</p>
+</section>
+
+<section id="which-findings-to-trust"><h2>Which findings to trust</h2>
+<p>Five kinds of evidence need extra care.</p>
+<article class="tech" id="t-items-recorded-from-memory-not-re-fetched"><header><h4>Items recorded from memory, not re-fetched (<sup class="flag mem" title="From memory, not re-verified">†</sup>)</h4></header>
+<p>These items' core ideas are well known, but their numbers were not re-checked in the session:</p>
+<ul><li><strong>Real-to-sim and adaptation work:</strong> Tan 2018, the Zhao and Muratore surveys, SimOpt, BayesSim, DROPO, BayRn, ASID, NeuralSim, Lutter, RialTo, Real2Sim2Real, Hwangbo's actuator net, Golemo's NAS, TossingBot, Ajay, ContactNets, SGAT, RGAT, GARAT, RMA, Qi, Lee 2020, Peng 2018, Dactyl, Arndt, ADR, Active DR, DORAEMON, Factory, TacSL, TRANSIC and Online Admittance Residual Learning.</li><li><strong>Generative-policy work:</strong> Diffusion-QL, IDQL, and DSRL's π0 results (another note gives DSRL numbers from its HTML).</li><li><strong>Rewards, humans and resets:</strong> VICE, Singh 2019, VIP, LIV, RoboCLIP, SuccessVQA, Eureka/DrEureka, GVL, ReWiND, RoboFuME, HG-DAgger, Sirius, RLIF, PEBBLE, SURF, IRASim, Genie, LNT, Gupta 2021, EARL, MEDAL, Irpan's OPE and Kress-Gazit.</li></ul>
+</article>
+<article class="tech" id="t-snippet-only-or-title-only-sources"><header><h4>Snippet-only or title-only sources (<sup class="flag snip" title="Snippet-only, or figures conflict between versions">‡</sup>)</h4></header>
+<p>RL-Co, TwinRL-VLA, SimLauncher, Di-Castro, PolaRiS, N-SCORE, RACE, the 2026 evaluation survey, World-Gymnast, WorldEval, HaWMPO, F/T peak-signature detection, the snap-fit practitioner blog, the Gaussian-splat twins' success rates, HydroShear (whose PDF could not be extracted) (<a href="https://www.roboticsproceedings.org/rss22/p155.pdf" target="_blank" rel="noopener">RSS 2026 p155</a>), the DRILL slides and four unread 2026 residual-RL titles.</p>
+</article>
+<article class="tech" id="t-figures-that-conflict-across-versions-or-sources"><header><h4>Figures that conflict across versions or sources</h4></header>
+<p>SERL's text versus its table, PLD's abstract versus Table 2, RLDG's headline gains, ReinFlow's wall-time savings, GRAPE's collision reduction and RL-100's task count.</p>
+</article>
+<article class="tech" id="t-unconfirmed-venues"><header><h4>Unconfirmed venues</h4></header>
+<p>HIL-SERL in Science Robotics, Johannink as ICRA 2019, and Schoettler 2019 as IROS 2020.</p>
+</article>
+<article class="tech" id="t-missing-per-task-numbers"><header><h4>Missing per-task numbers</h4></header>
+<p>No insertion-specific numbers were available for SPARR, HiL-ResRL, ForceRFT or FIND beyond their abstracts.</p>
+</article>
+</section>
+<section id="six-gaps-trace-to-physics-the-sim-never-contained"><h2>Six gaps trace to physics the sim never contained</h2>
+
+<figure class="authority" aria-labelledby="auth-cap">
+  <figcaption id="auth-cap"><span class="eyebrow">Axial budget, to scale (mm)</span>
+  What the residual can reach versus what it must absorb</figcaption>
+  <div class="bars">
+    <div class="bar-row"><span class="bl">Residual bound per tick</span><span class="track"><span class="fill res" style="--w:1.5"></span></span><span class="bv">±1.5</span></div>
+    <div class="bar-row"><span class="bl">Lateral seat error</span><span class="track"><span class="fill lat" style="--w:1.2"></span></span><span class="bv">1.2</span></div>
+    <div class="bar-row"><span class="bl">Axial seat error</span><span class="track"><span class="fill ax" style="--w:3.2"></span></span><span class="bv">3.2</span></div>
+    <div class="bar-row"><span class="bl">Board deflection at 19 N ÷ 5 N/mm</span><span class="track"><span class="fill ax" style="--w:3.8"></span></span><span class="bv">3.8</span></div>
+    <div class="bar-row total"><span class="bl">Worst-case axial miss</span><span class="track"><span class="fill ax" style="--w:3.2"></span><span class="fill ax2" style="--w:3.8"></span></span><span class="bv">≈7.0</span></div>
+    <div class="axis" aria-hidden="true"><span style="--x:0">0</span><span style="--x:2">2</span><span style="--x:4">4</span><span style="--x:6">6</span><span style="--x:8">8 mm</span></div>
+  </div>
+  <p class="figsrc">Measured on the real cell 2026-11-27 (seat error, ~5 N/mm mount, up to 18.7 N hand-seat force). Deflection is force ÷ stiffness; the real elastic travel past the seat was measured at about 2–2.5 mm, so 3.8 mm is the upper bound.</p>
+</figure>
+
+<p>The six observed gaps don't call for six different techniques. They form a causal chain. The MuJoCo scene models connector forces as friction only, uses an ideal weld grasp and has ideal torque motors (per the repo's <code>CLAUDE.md</code>). The real board deflects at about 5 N/mm, the receptacle has a detent of up to about 19 N, and the force reading in sim is about 2× the real one. A residual trained in that sim therefore mostly saw a scripted program that already succeeded. The researchers' inference is that a PLD-style critic warm-started on base successes then has little reason to move the residual away from zero. The D405 images then push DINOv3 features out of distribution, which gives a second, independent route to a near-zero output. The real residual's <strong>≤0.08 mm output is consistent with both causes</strong>. A cheap diagnostic separates them:</p>
+<ol><li>Inject 3 mm axial and 1 mm lateral offsets in sim and check whether the residual responds at all.</li><li>Compare DINOv3 feature statistics between sim renders and real D405 frames.</li></ol>
+<p>The arithmetic also shows the residual lacks authority. Holding 19 N against a 5 N/mm mount takes about <strong>3.8 mm of board deflection</strong>. Adding the <strong>3.2 mm axial pose error</strong> gives a worst-case axial miss of about 7 mm, almost five times the ±1.5 mm residual bound, and that is before any real force-tracking error. If the admittance controller's axial cap sits below about 19 N, the plug cannot seat no matter what the policy outputs. Caps tuned in a sim that reports twice the real force don't transfer either. The 1.2 mm lateral error falls inside the residual box, but Schoettler's ±1 mm noisy-goal results (64–76% for residual RL, against 100% with a perfect goal) show that lateral noise of this size still costs success (<a href="https://arxiv.org/html/1906.05841" target="_blank" rel="noopener">Schoettler 2019</a>).</p>
+<div class="tablewrap"><table><thead><tr>
+<th scope="col">Gap</th>
+<th scope="col">Root cause</th>
+<th scope="col">Technique that addresses it</th>
+<th scope="col">Evidence anchor</th>
+</tr></thead><tbody>
+<tr><td>Mount compliance ~5 N/mm</td><td>Missing physics</td><td>Fit stiffness from F/T probes (DROPO/BayesSim<sup class="flag mem" title="From memory, not re-verified">†</sup>) with lateral excitation (ASID<sup class="flag mem" title="From memory, not re-verified">†</sup>); randomize; history-conditioned policy (RMA<sup class="flag mem" title="From memory, not re-verified">†</sup>)</td><td><a href="https://arxiv.org/abs/2201.08434" target="_blank" rel="noopener">DROPO</a>, <a href="https://arxiv.org/abs/2404.12308" target="_blank" rel="noopener">ASID</a>, <a href="https://arxiv.org/abs/2107.04034" target="_blank" rel="noopener">RMA</a></td></tr>
+<tr><td>Detent up to ~19 N</td><td>Missing physics + cap</td><td>Spring/latch detent in MJCF or force-vs-depth term; FORGE force-threshold input and on-robot threshold tuning; axial cap above detent</td><td><a href="https://arxiv.org/html/2408.04587v2" target="_blank" rel="noopener">FORGE</a>, <a href="https://arxiv.org/html/2509.13949v1" target="_blank" rel="noopener">SHaRe-RL</a></td></tr>
+<tr><td>Seat pose error 3.2 mm axial / 1.2 mm lateral</td><td>Observation and authority</td><td>Force-terminated axial seating; PLAI-style integral action; train with matched pose noise; force-guided search</td><td><a href="https://arxiv.org/html/2305.17110" target="_blank" rel="noopener">IndustReal</a>, <a href="https://arxiv.org/abs/2609.24511" target="_blank" rel="noopener">InsertAnything</a></td></tr>
+<tr><td>Sim force ~2× high, cap overshoot</td><td>Controller/contact model</td><td>Fit contact stiffness and controller response; actuator net<sup class="flag mem" title="From memory, not re-verified">†</sup> or ASAP delta-action; kp and dead-zone randomization</td><td><a href="https://arxiv.org/abs/2502.01143" target="_blank" rel="noopener">ASAP</a>, <a href="https://arxiv.org/html/2408.04587v2" target="_blank" rel="noopener">FORGE</a>, <a href="https://arxiv.org/pdf/2609.27449" target="_blank" rel="noopener">X2Real</a></td></tr>
+<tr><td>Residual inert (≤0.08 mm)</td><td>Symptom of the rows above</td><td>Retrain in calibrated sim; then real-world off-policy residual with real failures in the buffer</td><td><a href="https://arxiv.org/abs/2602.23253" target="_blank" rel="noopener">SPARR</a>, <a href="https://arxiv.org/html/2511.00091v1" target="_blank" rel="noopener">PLD</a></td></tr>
+<tr><td>Image policy OOD on D405</td><td>Perception</td><td>Proprio + F/T for the contact phase; vision only in the real residual or real-trained encoder</td><td><a href="https://arxiv.org/abs/2609.07534" target="_blank" rel="noopener">PACE</a>, <a href="https://arxiv.org/html/2606.22860" target="_blank" rel="noopener">HiL-ResRL</a>, <a href="https://arxiv.org/html/2410.21845" target="_blank" rel="noopener">HIL-SERL</a></td></tr>
+</tbody></table></div>
+</section>
+<section id="conclusion-and-ranked-recommendation"><h2>Conclusion and ranked recommendation</h2>
+<p>The literature's sharpest lesson for this case is that <strong>residual RL absorbs small, smooth discrepancies but cannot discover physics it never experienced</strong>. The successful insertion systems either modelled the hard contact event (FORGE's spring-modelled snap-fit) or learned on the real robot with real failures in the buffer (HIL-SERL, SHaRe-RL, SPARR). The current pipeline does neither. The way forward combines the two in a specific order, so that robot hours go to the problems only the robot can expose.</p>
+<div class="tablewrap"><table><thead><tr>
+<th scope="col">Rank</th>
+<th scope="col">Action</th>
+<th scope="col">Gaps closed</th>
+<th scope="col">Real data and cost</th>
+<th scope="col">Evidence</th>
+</tr></thead><tbody>
+<tr><td>1</td><td>Instrument and calibrate: 10–30 slow probing insertions with lateral wiggles and over-detent pushes; fit mount stiffness/damping, detent peak and position, contact stiffness, controller response; measure the pose-error distribution</td><td>Compliance, detent, 2× force, pose error</td><td>About a day of scripted, low-force robot time (inferred)</td><td>DROPO<sup class="flag mem" title="From memory, not re-verified">†</sup>, ASID<sup class="flag mem" title="From memory, not re-verified">†</sup>, X2Real</td></tr>
+<tr><td>2</td><td>Rebuild the sim and retrain: add a randomized detent and compliant mount, inject matched pose noise, randomize kp/dead zone, add a FORGE force-threshold input and success head, make axial seating force-terminated with PLAI-style integration, and decouple axial force control from the ±1.5 mm lateral residual</td><td>Detent, authority, overshoot</td><td>None beyond rank 1</td><td>FORGE, IndustReal, ASAP</td></tr>
+<tr><td>3</td><td>Move the contact phase onto proprioception and wrist F/T history; keep DINOv3 only for coarse alignment or swap in a real-image-trained encoder</td><td>D405 OOD, inert residual</td><td>None for training; zero-shot check</td><td>PACE, InsertAnything, HiL-ResRL, ForceRFT</td></tr>
+<tr><td>4</td><td>Real-world off-policy residual: SAC/RLPD residual on the retrained sim base; critic warm-start from base rollouts (Cal-QL or WSRL warm-up); sim transitions kept in a separate buffer or dropped; reward = FK depth + seating-force signature + retention pull; SpaceMouse for alignment and recovery</td><td>Whatever calibration missed</td><td>20–30 demos, ~5 min of classifier labels if images are used, 1–3 h online</td><td>HIL-SERL, SHaRe-RL, SPARR, WSRL</td></tr>
+<tr><td>5</td><td>Gate deployment with STEP sequential tests against the scripted baseline; calibrate the MuJoCo battery with ~20 paired real trials; track intervention rate</td><td>Deployment risk</td><td>~20 paired trials per policy</td><td>STEP, PolaRiS<sup class="flag snip" title="Snippet-only, or figures conflict between versions">‡</sup></td></tr>
+<tr><td>6</td><td>Distill into a generalist (PLD/RLDG) only if multiple connectors share one policy</td><td>None directly</td><td>Specialist rollouts</td><td>RLDG, PLD</td></tr>
+</tbody></table></div>
+<p>The first rank is cheap and safe. It turns the three largest gaps from unknowns into simulator parameters, and every later step depends on it. Rank 2 copies FORGE's answer to a 15 N buckle onto a 19 N detent. It also replaces "go to the estimated seat pose" with "advance until depth and force say seated", which makes the 3.2 mm axial error and the 3.8 mm board deflection irrelevant to the residual's bound. Rank 3 removes the camera from the millimetres where cameras see least, and HiL-ResRL and ForceRFT independently found that force feedback is what keeps insertion residuals from stalling or over-forcing. Rank 4 is where on-robot RL earns its place: a bounded residual learning from real failures, at the 1–3 h budget HIL-SERL and SHaRe-RL needed for USB and snap-in connectors. The safety stack carries over directly from the published systems: admittance with per-axis caps, adaptive and tight laterally as in SHaRe-RL but set above the detent axially, a bounded residual, a tight workspace box around the insertion axis, and an F/T weight check for dropped plugs. WSRL's result argues against dumping sim transitions into the real buffer. VLA-scale RL, advantage conditioning, noise steering, GAT-style grounding, preference RL and video world models all rank below these steps. Each either needs a generative base this project lacks or can't represent the force signals that decide whether a USB-C plug is seated.</p>
+</section>
+  </main>
+</div>
+
+<footer>Compiled from four parallel web research passes (on-robot and residual RL; generative and VLA post-training; real-to-sim dynamics; rewards, humans, world models and evaluation), 35 technique rows. Links open the primary papers or project pages.</footer>
+
+<script>
+window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] }, svg: { fontCache: 'global' }, options: { skipHtmlTags: ['script','style','textarea','code'] } };
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg-full.js" async></script>
+<script>
+(function () {
+  var rows = Array.prototype.slice.call(document.querySelectorAll('#summary tbody tr'));
+  var chips = Array.prototype.slice.call(document.querySelectorAll('.chip'));
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.fam-card'));
+  var realOnly = document.getElementById('realonly');
+  var countEl = document.getElementById('rowcount');
+  var state = { rel: 'all', fam: null, real: false };
+  function apply() {
+    var shown = 0;
+    rows.forEach(function (tr) {
+      var ok = (state.rel === 'all' || state.rel.split(',').indexOf(tr.dataset.rel) >= 0) &&
+               (!state.fam || tr.dataset.fam === state.fam) &&
+               (!state.real || tr.dataset.real === 'yes');
+      tr.hidden = !ok; if (ok) shown++;
+    });
+    if (countEl) countEl.textContent = shown + ' of ' + rows.length + ' techniques';
+  }
+  chips.forEach(function (c) {
+    c.addEventListener('click', function () {
+      state.rel = c.dataset.rel;
+      chips.forEach(function (o) { o.setAttribute('aria-pressed', String(o === c)); });
+      apply();
+    });
+  });
+  cards.forEach(function (c) {
+    c.addEventListener('click', function () {
+      state.fam = state.fam === c.dataset.fam ? null : c.dataset.fam;
+      cards.forEach(function (o) { o.setAttribute('aria-pressed', String(o.dataset.fam === state.fam)); });
+      apply();
+    });
+  });
+  if (realOnly) realOnly.addEventListener('change', function () { state.real = realOnly.checked; apply(); });
+  apply();
+})();
+</script>
+</body>
+</html>
